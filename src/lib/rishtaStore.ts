@@ -1,0 +1,81 @@
+import { makeDemoProfile, pakistaniProfiles, type PakistaniProfile } from "@/data/pakistaniProfiles";
+
+export type PlanId = "free" | "gold" | "platinum" | "vip";
+export type Member = { id: string; name: string; email: string; age: number; city: string; gender: "Male" | "Female"; education: string; profession: string; sect: string; caste: string; about: string; photo: string; photoBlurred: boolean; guardianManaged: boolean; plan: PlanId; onboardingComplete: boolean; createdAt: string };
+export type ChatMessage = { id: string; from: string; text: string; createdAt: string; automated?: boolean };
+export type PaymentRequest = { id: string; memberId: string; plan: PlanId; method: string; status: "pending" | "approved" | "rejected"; amount: number; createdAt: string };
+export type AuditEvent = { id: string; action: string; detail: string; createdAt: string };
+export type Report = { id: string; profileId: number; reason: string; status: "open" | "resolved"; createdAt: string };
+export type RishtaState = { profiles: PakistaniProfile[]; likes: number[]; passes: number[]; matches: number[]; chats: Record<string, ChatMessage[]>; members: Member[]; currentMemberId: string | null; payments: PaymentRequest[]; audit: AuditEvent[]; reports: Report[]; featured: number[]; suspended: number[]; views: number[]; prices: Record<PlanId, number>; limits: Record<PlanId, { dailyViews: number; dailyLikes: number; weeklyMessages: number }> };
+export const STATE_KEY = "rishta-data-v2";
+export const defaultPrices: Record<PlanId, number> = { free: 0, gold: 999, platinum: 2999, vip: 6999 };
+const defaultLimits = { free: { dailyViews: 10, dailyLikes: 5, weeklyMessages: 5 }, gold: { dailyViews: 500, dailyLikes: 500, weeklyMessages: 50 }, platinum: { dailyViews: 500, dailyLikes: 500, weeklyMessages: 500 }, vip: { dailyViews: 500, dailyLikes: 500, weeklyMessages: 500 } };
+const seedLikes = [2, 4];
+const starterChats: Record<string, ChatMessage[]> = {
+  "2": [{ id: "seed-m1", from: "2", text: "Assalam-o-Alaikum! I noticed you enjoy hiking too. Have you explored the Margalla trails?", createdAt: new Date().toISOString() }],
+  "4": [{ id: "seed-m2", from: "4", text: "Your profile feels lovely and thoughtful. What do you enjoy most about Lahore?", createdAt: new Date().toISOString() }],
+};
+let state: RishtaState | null = null;
+let channel: BroadcastChannel | null = null;
+const listeners = new Set<(value: RishtaState) => void>();
+const makeState = (): RishtaState => ({ profiles: pakistaniProfiles, likes: seedLikes, passes: [], matches: [2, 4], chats: starterChats, members: [], currentMemberId: null, payments: [], audit: [], reports: [], featured: [], suspended: [], views: [], prices: defaultPrices, limits: defaultLimits });
+const id = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+const persist = () => {
+  if (!state) return;
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch { /* Browser storage can be unavailable in private contexts. */ }
+  listeners.forEach((listener) => listener(state!));
+  if (channel) channel.postMessage("changed");
+};
+export const subscribeStore = (listener: (value: RishtaState) => void) => { listeners.add(listener); return () => listeners.delete(listener); };
+export const getStoreSnapshot = (): RishtaState => { if (!state) state = readState(); return state; };
+const readState = (): RishtaState => {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (raw) { const loaded = JSON.parse(raw) as Partial<RishtaState>; const base = makeState(); return { ...base, ...loaded, profiles: Array.isArray(loaded.profiles) && loaded.profiles.length ? loaded.profiles : base.profiles, prices: { ...base.prices, ...loaded.prices }, limits: { ...base.limits, ...loaded.limits } }; }
+  } catch { /* Recreate the demo store if persisted data is invalid. */ }
+  const fresh = makeState();
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(fresh)); } catch { /* Storage is optional. */ }
+  return fresh;
+};
+export const initRishtaStore = async (): Promise<RishtaState> => {
+  state = readState();
+  try {
+    const request = indexedDB.open("rishta-seed-v1", 1);
+    request.onupgradeneeded = () => { const db = request.result; if (!db.objectStoreNames.contains("profiles")) db.createObjectStore("profiles", { keyPath: "id" }); };
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const tx = db.transaction("profiles", "readwrite"); const store = tx.objectStore("profiles");
+    const count = await new Promise<number>((resolve, reject) => { const req = store.count(); req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+    if (count !== state.profiles.length) { store.clear(); state.profiles.forEach((profile) => store.put(profile)); }
+    await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); }); db.close();
+  } catch { /* LocalStorage remains the active store if IndexedDB is unsupported. */ }
+  if (typeof BroadcastChannel !== "undefined") { channel?.close(); channel = new BroadcastChannel("rishta-store"); channel.onmessage = () => { state = readState(); listeners.forEach((listener) => listener(state!)); }; }
+  persist(); return state;
+};
+export const store = {
+  snapshot: getStoreSnapshot,
+  subscribe: subscribeStore,
+  audit(action: string, detail: string) { state = this.snapshot(); state.audit.unshift({ id: id(), action, detail, createdAt: new Date().toISOString() }); state.audit = state.audit.slice(0, 250); persist(); },
+  register(input: Omit<Member, "id" | "plan" | "onboardingComplete" | "createdAt">) { state = this.snapshot(); const member: Member = { ...input, id: id(), plan: "free", onboardingComplete: true, createdAt: new Date().toISOString() }; state.members.push(member); state.currentMemberId = member.id; state.audit.unshift({ id: id(), action: "Sign up", detail: `${member.name} joined from ${member.city}`, createdAt: new Date().toISOString() }); persist(); return member; },
+  login(email: string, name?: string) { state = this.snapshot(); const found = state.members.find((member) => member.email.toLowerCase() === email.toLowerCase()); if (found) { state.currentMemberId = found.id; persist(); return found; } return this.register({ name: name || email.split("@")[0], email, age: 27, city: "Lahore", gender: "Female", education: "LUMS", profession: "Product designer", sect: "Sunni", caste: "Khan", about: "Looking forward to meeting someone kind and thoughtful.", photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=82", photoBlurred: true, guardianManaged: false }); },
+  logout() { state = this.snapshot(); state.currentMemberId = null; persist(); },
+  updateMember(idValue: string, changes: Partial<Member>) { state = this.snapshot(); const member = state.members.find((entry) => entry.id === idValue); if (!member) return; Object.assign(member, changes); this.audit("Profile edit", member.name); },
+  like(profileId: number) { state = this.snapshot(); if (!state.likes.includes(profileId)) state.likes.unshift(profileId); if (!state.matches.includes(profileId)) state.matches.unshift(profileId); this.audit("Like", `Liked ${state.profiles.find((p) => p.id === profileId)?.name || `profile #${profileId}`}`); persist(); },
+  pass(profileId: number) { state = this.snapshot(); if (!state.passes.includes(profileId)) state.passes.unshift(profileId); this.audit("Pass", `Passed profile #${profileId}`); persist(); },
+  addMessage(profileId: number, text: string, from = "me", automated = false) { state = this.snapshot(); const key = String(profileId); const message = { id: id(), from, text, createdAt: new Date().toISOString(), automated }; (state.chats[key] ||= []).push(message); if (!automated) this.audit("Message sent", `Conversation with ${state.profiles.find((p) => p.id === profileId)?.name || profileId}`); persist(); return message; },
+  addPayment(plan: PlanId, method: string) { state = this.snapshot(); const member = state.members.find((item) => item.id === state.currentMemberId); const payment: PaymentRequest = { id: id(), memberId: member?.id || "demo-member", plan, method, status: "pending", amount: state.prices[plan], createdAt: new Date().toISOString() }; state.payments.unshift(payment); this.audit("Plan upgrade request", `${plan.toUpperCase()} via ${method}`); persist(); return payment; },
+  reset() { state = makeState(); persist(); void initRishtaStore(); },
+  adminProfile(profileId: number, action: "verify" | "unverify" | "feature" | "suspend" | "restore" | "delete") { state = this.snapshot(); const profile = state.profiles.find((p) => p.id === profileId); if (action === "delete") state.profiles = state.profiles.filter((p) => p.id !== profileId); if (profile && (action === "verify" || action === "unverify")) profile.verified = action === "verify"; if (action === "feature" && !state.featured.includes(profileId)) state.featured.push(profileId); if (action === "suspend" && !state.suspended.includes(profileId)) state.suspended.push(profileId); if (action === "restore") state.suspended = state.suspended.filter((idValue) => idValue !== profileId); this.audit(`Profile ${action}`, profile?.name || String(profileId)); persist(); },
+  addReport(profileId: number, reason: string) { state = this.snapshot(); state.reports.unshift({ id: id(), profileId, reason, status: "open", createdAt: new Date().toISOString() }); this.audit("Safety report", `Profile ${profileId}: ${reason}`); persist(); },
+  resolveReport(reportId: string) { state = this.snapshot(); const report = state.reports.find((item) => item.id === reportId); if (report) report.status = "resolved"; persist(); },
+  setPrice(plan: PlanId, price: number) { state = this.snapshot(); state.prices[plan] = price; persist(); },
+  setPlan(memberId: string, plan: PlanId) { state = this.snapshot(); const member = state.members.find((item) => item.id === memberId); if (member) member.plan = plan; const payment = state.payments.find((item) => item.memberId === memberId && item.status === "pending"); if (payment) payment.status = "approved"; persist(); },
+  addProfile() { state = this.snapshot(); const profile = makeDemoProfile(Math.max(0, ...state.profiles.map((p) => p.id)) + 1); state.profiles.unshift(profile); this.audit("Profile added", profile.name); persist(); return profile; },
+};
+export const resetDemoData = () => store.reset();
+export const planCatalog = [
+  { id: "free" as const, name: "Free", sub: "A thoughtful start", priceKey: "free", perks: ["10 profile views daily", "5 likes each day", "Basic filters", "5 messages per week"] },
+  { id: "gold" as const, name: "Weekly Gold", sub: "For the curious", priceKey: "gold", perks: ["Unlimited likes", "50 direct messages weekly", "See who liked you", "Advanced filters"] },
+  { id: "platinum" as const, name: "Monthly Platinum", sub: "Make your next move", priceKey: "platinum", perks: ["Unlimited messaging", "Verified priority badge", "Family contact requests", "Profile boost & priority advisor"] },
+  { id: "vip" as const, name: "Quarterly VIP Family", sub: "A family-first search", priceKey: "vip", perks: ["Everything in Platinum", "Dedicated matchmaker badge", "Top search placement", "Priority family introductions"] },
+];
+export const profileStore = { list: (limit?: number) => limit ? getStoreSnapshot().profiles.slice(0, limit) : getStoreSnapshot().profiles, get: (profileId: number) => getStoreSnapshot().profiles.find((profile) => profile.id === profileId) };
