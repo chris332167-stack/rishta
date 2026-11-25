@@ -2,7 +2,7 @@ export type PakistaniProfile = {
   id: number; name: string; gender: "Male" | "Female"; age: number; city: string; country: string;
   education: string; profession: string; sect: string; caste: string; familyType: string;
   fatherOccupation: string; motherOccupation: string; siblings: number; height: string;
-  maritalStatus: string; about: string; tags: string[]; photo: string; verified: boolean;
+  maritalStatus: string; about: string; tags: string[]; photo: string; photos: string[]; verified: boolean;
   relocation: string; lookingFor: string;
 };
 
@@ -17,7 +17,9 @@ const sects = ["Sunni", "Sunni", "Sunni", "Shia", "Sunni (Barelvi)", "Sunni (Deo
 const fatherJobs = ["Business owner", "Retired civil servant", "Doctor", "Engineer", "Bank manager", "Professor", "Overseas professional", "Government officer"];
 const motherJobs = ["Homemaker", "Teacher", "Doctor", "Entrepreneur", "Retired lecturer", "Banker"];
 const intros = ["Family means a great deal to me, and I believe a good marriage is built on kindness, faith and honest conversation.", "I enjoy exploring new places, sharing a good meal and spending time with family. Hoping to meet someone warm and grounded.", "Career-focused but always making time for the people I love. I value mutual respect, thoughtful communication and a good sense of humour.", "A calm, curious person who loves books, chai and meaningful conversations. Looking for a partner to build a life with as a team.", "I appreciate a balance of tradition and independence, and hope to find someone who shares those values."];
-const avatarIds = ["photo-1534528741775-53994a69daeb", "photo-1500648767791-00dcc994a43e", "photo-1524504388940-b1c1722653e1", "photo-1506794778202-cad84cf45f1d", "photo-1531123897727-8f129e1688ce", "photo-1508214751196-bcfd4ca60f91", "photo-1507003211169-0a1dd7228f2d", "photo-1517841905240-472988babdf9", "photo-1504593811423-6dd665756598", "photo-1529139574466-a303027c1d8b"];
+const femalePortraits = ["photo-1534528741775-53994a69daeb", "photo-1524504388940-b1c1722653e1", "photo-1531123897727-8f129e1688ce", "photo-1517841905240-472988babdf9", "photo-1494790108377-be9c29b29330", "photo-1544005313-94ddf0286df2", "photo-1524250502761-1ac6f2e30d43", "photo-1508214751196-bcfd4ca60f91"];
+const malePortraits = ["photo-1500648767791-00dcc994a43e", "photo-1506794778202-cad84cf45f1d", "photo-1507003211169-0a1dd7228f2d", "photo-1504593811423-6dd665756598", "photo-1535713875002-d1d0cf377fde", "photo-1506277886164-e25aa3f4ef7f", "photo-1501196354995-cbb51c65aaea", "photo-1501196354995-cbb51c65aaea"];
+const portraitUrl = (id: string, width = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=88&crop=faces`;
 
 export const pakistaniProfiles: PakistaniProfile[] = Array.from({ length: 500 }, (_, i) => {
   const gender = i % 2 === 0 ? "Female" : "Male";
@@ -34,7 +36,8 @@ export const pakistaniProfiles: PakistaniProfile[] = Array.from({ length: 500 },
     siblings: i % 5, height: `${5 + Math.floor((i % 8) / 12)}'${3 + (i * 7) % 10}\"`,
     maritalStatus: i % 31 === 0 ? "Divorced" : i % 97 === 0 ? "Widowed" : "Never married",
     about: intros[(i * 3) % intros.length], tags: ["Family-oriented", i % 2 ? "Career-minded" : "Faith & values", ["Travel", "Reading", "Cooking", "Outdoors", "Community"][i % 5]],
-    photo: `https://images.unsplash.com/${avatarIds[i % avatarIds.length]}?auto=format&fit=crop&w=900&q=82`,
+    photo: portraitUrl((gender === "Female" ? femalePortraits : malePortraits)[i % femalePortraits.length]),
+    photos: Array.from({ length: 4 }, (_, slide) => portraitUrl((gender === "Female" ? femalePortraits : malePortraits)[(i + slide * 3) % femalePortraits.length])),
     verified: i % 4 !== 0, relocation: i % 3 === 0 ? "Open to relocation" : "Prefer to stay local",
     lookingFor: i % 2 ? "Kind, family-oriented and communicative" : "Thoughtful, grounded and values-led",
   };
@@ -45,6 +48,6 @@ export const educationOptions = schools;
 export const professionOptions = jobs;
 export const surnameOptions = surnames;
 export const sectOptions = sects;
-export const profileAvatarOptions = avatarIds.map((id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=82`);
+export const profileAvatarOptions = [...femalePortraits, ...malePortraits].map((id) => portraitUrl(id));
 export const makeDemoProfile = (id: number): PakistaniProfile => ({ ...pakistaniProfiles[(id - 1) % pakistaniProfiles.length], id });
 export default pakistaniProfiles;
