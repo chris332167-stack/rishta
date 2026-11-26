@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT ON TABLE public.user_activity_events TO authenticated

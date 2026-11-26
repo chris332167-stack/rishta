@@ -1,0 +1,1 @@
+ALTER POLICY chat_messages_select_thread_member_or_admin ON public.chat_messages USING (EXISTS (SELECT 1 FROM public.chat_threads t WHERE t.id = thread_id AND (t.member_id = auth.uid() OR public.is_rishta_admin())))

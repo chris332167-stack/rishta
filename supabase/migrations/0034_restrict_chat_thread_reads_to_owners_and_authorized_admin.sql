@@ -1,0 +1,1 @@
+CREATE POLICY chat_threads_select_own_or_admin ON public.chat_threads FOR SELECT TO authenticated USING (auth.uid() = member_id OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com')

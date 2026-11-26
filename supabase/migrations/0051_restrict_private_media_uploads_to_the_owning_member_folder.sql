@@ -1,0 +1,1 @@
+CREATE POLICY rishta_media_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'rishta-private-media' AND (storage.foldername(name))[1] = auth.uid()::text)

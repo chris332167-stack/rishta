@@ -1,0 +1,1 @@
+CREATE POLICY chat_threads_insert_own ON public.chat_threads FOR INSERT TO authenticated WITH CHECK (auth.uid() = member_id)

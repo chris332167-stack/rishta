@@ -1,0 +1,1 @@
+ALTER POLICY chat_threads_update_own_or_admin ON public.chat_threads USING (auth.uid() = member_id OR public.is_rishta_admin()) WITH CHECK (auth.uid() = member_id OR public.is_rishta_admin())

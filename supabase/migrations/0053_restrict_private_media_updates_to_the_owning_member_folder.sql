@@ -1,0 +1,1 @@
+CREATE POLICY rishta_media_update_own ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'rishta-private-media' AND (storage.foldername(name))[1] = auth.uid()::text) WITH CHECK (bucket_id = 'rishta-private-media' AND (storage.foldername(name))[1] = auth.uid()::text)

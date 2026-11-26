@@ -1,0 +1,1 @@
+CREATE TABLE public.chat_messages (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), thread_id UUID NOT NULL REFERENCES public.chat_threads(id) ON DELETE CASCADE, sender_id UUID REFERENCES auth.users(id) ON DELETE SET NULL, is_bot BOOLEAN NOT NULL DEFAULT FALSE, body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 5000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())

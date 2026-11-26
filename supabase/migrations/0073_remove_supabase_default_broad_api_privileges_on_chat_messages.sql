@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.chat_messages FROM anon, authenticated

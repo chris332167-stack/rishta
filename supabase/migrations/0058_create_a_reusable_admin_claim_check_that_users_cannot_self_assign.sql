@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.is_rishta_admin() RETURNS BOOLEAN LANGUAGE SQL STABLE SET search_path = '' AS $$ SELECT lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com' AND COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin' $$

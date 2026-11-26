@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.payment_submissions FROM anon, authenticated

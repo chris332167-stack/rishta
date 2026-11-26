@@ -1,0 +1,1 @@
+CREATE POLICY chat_messages_insert_thread_member ON public.chat_messages FOR INSERT TO authenticated WITH CHECK (EXISTS (SELECT 1 FROM public.chat_threads t WHERE t.id = thread_id AND t.member_id = auth.uid()) AND (sender_id = auth.uid() OR (sender_id IS NULL AND is_bot)))

@@ -1,0 +1,1 @@
+REVOKE INSERT ON TABLE public.payment_submissions FROM authenticated

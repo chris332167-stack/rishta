@@ -1,0 +1,1 @@
+CREATE POLICY user_activity_insert_own_or_admin ON public.user_activity_events FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com')

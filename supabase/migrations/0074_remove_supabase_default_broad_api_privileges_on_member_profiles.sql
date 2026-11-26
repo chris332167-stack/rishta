@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.member_profiles FROM anon, authenticated

@@ -1,0 +1,1 @@
+CREATE POLICY payment_submissions_select_own_or_admin ON public.payment_submissions FOR SELECT TO authenticated USING (auth.uid() = user_id OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com')

@@ -1,0 +1,1 @@
+ALTER TABLE public.chat_threads ENABLE ROW LEVEL SECURITY

@@ -1,0 +1,1 @@
+ALTER TABLE public.user_activity_events ENABLE ROW LEVEL SECURITY

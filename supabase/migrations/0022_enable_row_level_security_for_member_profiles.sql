@@ -1,0 +1,1 @@
+ALTER TABLE public.member_profiles ENABLE ROW LEVEL SECURITY

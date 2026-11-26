@@ -1,0 +1,1 @@
+CREATE POLICY rishta_media_read_own_or_admin ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'rishta-private-media' AND ((storage.foldername(name))[1] = auth.uid()::text OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com'))

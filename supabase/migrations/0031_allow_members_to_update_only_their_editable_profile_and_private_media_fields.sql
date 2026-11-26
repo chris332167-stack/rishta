@@ -1,0 +1,1 @@
+GRANT UPDATE (display_name, phone, profile_data, selfie_path, gallery_paths, photo_blurred) ON TABLE public.member_profiles TO authenticated

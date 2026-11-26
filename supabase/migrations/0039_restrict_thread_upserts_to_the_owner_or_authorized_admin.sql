@@ -1,0 +1,1 @@
+CREATE POLICY chat_threads_update_own_or_admin ON public.chat_threads FOR UPDATE TO authenticated USING (auth.uid() = member_id OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com') WITH CHECK (auth.uid() = member_id OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com')

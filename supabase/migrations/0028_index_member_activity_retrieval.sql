@@ -1,0 +1,1 @@
+CREATE INDEX user_activity_events_user_created_idx ON public.user_activity_events(user_id, created_at DESC)

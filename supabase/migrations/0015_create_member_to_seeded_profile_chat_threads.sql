@@ -1,0 +1,1 @@
+CREATE TABLE public.chat_threads (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), member_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, target_profile_id INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (member_id, target_profile_id))

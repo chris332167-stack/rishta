@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.admin_review_payment(UUID, TEXT) FROM PUBLIC, anon

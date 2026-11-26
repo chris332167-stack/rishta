@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT ON TABLE public.chat_messages TO authenticated

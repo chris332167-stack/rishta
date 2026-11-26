@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT ON TABLE public.payment_submissions TO authenticated

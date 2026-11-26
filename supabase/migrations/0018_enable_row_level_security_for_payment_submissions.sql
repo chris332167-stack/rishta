@@ -1,0 +1,1 @@
+ALTER TABLE public.payment_submissions ENABLE ROW LEVEL SECURITY

@@ -1,0 +1,1 @@
+CREATE POLICY member_profiles_update_own_or_admin ON public.member_profiles FOR UPDATE TO authenticated USING (auth.uid() = id OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com') WITH CHECK (auth.uid() = id OR lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@easyrishtapk.com')

@@ -1,0 +1,1 @@
+CREATE POLICY rishta_media_delete_own ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'rishta-private-media' AND (storage.foldername(name))[1] = auth.uid()::text)

@@ -1,0 +1,1 @@
+CREATE POLICY payment_submissions_insert_own ON public.payment_submissions FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id AND status = 'Pending Admin Verification')
