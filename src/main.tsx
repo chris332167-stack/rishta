@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./globals.css";
+import "@/components/profile-photo-framing.css";
 import { initRishtaStore } from "@/lib/rishtaStore";
 
 void initRishtaStore();

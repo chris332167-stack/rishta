@@ -1,0 +1,11 @@
+.swipe-photo img,
+.tile-photo img,
+.chat-person img,
+.chat-header img,
+.biodata-gallery img,
+.portrait,
+.profile-gallery-grid img,
+.message > img {
+  object-fit: cover;
+  object-position: center 20%;
+}
