@@ -14,8 +14,8 @@ const signature = async (payload: string, secret: string) => {
 export const getAdminSettings = () => {
   const config = useRuntimeConfig();
   return {
-    email: String(config.adminEmail || ADMIN_EMAIL).trim().toLowerCase(),
-    password: String(config.adminPassword || ADMIN_PASSWORD),
+    email: ADMIN_EMAIL,
+    password: ADMIN_PASSWORD,
     sessionSecret: String(config.adminSessionSecret || DEFAULT_SESSION_SECRET),
   };
 };
