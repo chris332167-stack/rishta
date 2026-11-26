@@ -1,0 +1,119 @@
+import type { Member, PaymentRequest, PlanId, ChatMessage } from "@/lib/rishtaStore";
+import { supabase } from "@/integrations/supabase/client";
+
+const bucket = "rishta-private-media";
+const dataBlob = async (dataUrl: string) => await (await fetch(dataUrl)).blob();
+const normalizeStoragePath = (value: string) => {
+  const marker = `/storage/v1/object/sign/${bucket}/`;
+  const start = value.indexOf(marker);
+  return start < 0 ? value : decodeURIComponent(value.slice(start + marker.length).split("?")[0]);
+};
+const uploadImage = async (userId: string, category: string, dataUrl: string) => {
+  if (!dataUrl.startsWith("data:image/")) return normalizeStoragePath(dataUrl);
+  const blob = await dataBlob(dataUrl);
+  const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+  const filename = category === "receipts" ? `${crypto.randomUUID()}.${extension}` : `current.${extension}`;
+  const path = `${userId}/${category}/${filename}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: blob.type, upsert: true });
+  if (error) throw error;
+  return path;
+};
+
+export const syncMemberProfile = async (member: Member) => {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw userError || new Error("Please sign in to save your profile.");
+  const selfiePath = member.selfieData ? await uploadImage(user.id, "selfie", member.selfieData) : null;
+  const galleryPaths = await Promise.all((member.galleryPhotos || []).map((photo, index) => uploadImage(user.id, `gallery/${index}`, photo)));
+  const { error } = await supabase.from("member_profiles").update({
+    display_name: member.name, phone: member.phone || "",
+    profile_data: { age: member.age, dateOfBirth: member.dateOfBirth, height: member.height, city: member.city, gender: member.gender, createdBy: member.createdBy, education: member.education, profession: member.profession, sect: member.sect, caste: member.caste, familyType: member.familyType, maritalStatus: member.maritalStatus, about: member.about, guardianManaged: member.guardianManaged, onboardingComplete: member.onboardingComplete },
+    selfie_path: selfiePath, gallery_paths: galleryPaths, photo_blurred: member.photoBlurred,
+  }).eq("id", user.id);
+  if (error) throw error;
+  return user.id;
+};
+
+export const loadCurrentMember = async (): Promise<Member> => {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw userError || new Error("Please sign in first.");
+  const { data, error } = await supabase.from("member_profiles").select("*").eq("id", user.id).single();
+  if (error) throw error;
+  const fields = (data.profile_data || {}) as Record<string, unknown>;
+  const galleryPaths = (data.gallery_paths || []) as string[];
+  const galleryPhotos = await Promise.all(galleryPaths.map((path) => signedMediaUrl(path)));
+  const selfieData = data.selfie_path ? await signedMediaUrl(data.selfie_path) : undefined;
+  return { id: user.id, name: data.display_name, email: data.email, phone: data.phone, age: Number(fields.age || 0), dateOfBirth: String(fields.dateOfBirth || ""), height: String(fields.height || ""), city: String(fields.city || "Pakistan"), gender: fields.gender === "Male" ? "Male" : "Female", createdBy: String(fields.createdBy || "Self"), education: String(fields.education || ""), profession: String(fields.profession || ""), sect: String(fields.sect || ""), caste: String(fields.caste || ""), familyType: String(fields.familyType || ""), maritalStatus: String(fields.maritalStatus || ""), about: String(fields.about || ""), photo: galleryPhotos[0] || "", galleryPhotos, selfieData, selfieStatus: data.selfie_status as Member["selfieStatus"], photoBlurred: data.photo_blurred, guardianManaged: Boolean(fields.guardianManaged), plan: data.plan as PlanId, onboardingComplete: Boolean(fields.onboardingComplete), createdAt: data.created_at };
+};
+
+export const loadCurrentChats = async () => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return {} as Record<string, ChatMessage[]>;
+  const { data: threads, error: threadError } = await supabase.from("chat_threads").select("id,target_profile_id").eq("member_id", user.id);
+  if (threadError) throw threadError;
+  if (!threads?.length) return {} as Record<string, ChatMessage[]>;
+  const { data: messages, error } = await supabase.from("chat_messages").select("id,thread_id,sender_id,is_bot,body,created_at").in("thread_id", threads.map((thread) => thread.id)).order("created_at");
+  if (error) throw error;
+  const chats: Record<string, ChatMessage[]> = {};
+  for (const thread of threads) chats[String(thread.target_profile_id)] = (messages || []).filter((item) => item.thread_id === thread.id).map((item) => ({ id: item.id, from: item.sender_id === user.id ? "me" : String(thread.target_profile_id), text: item.body, createdAt: item.created_at, automated: item.is_bot }));
+  return chats;
+};
+
+export const watchCurrentChats = (onChange: () => void) => supabase.channel("member-chat-live")
+  .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, onChange)
+  .on("postgres_changes", { event: "*", schema: "public", table: "member_profiles" }, onChange)
+  .subscribe();
+
+export const syncChatMessage = async (targetProfileId: number, body: string, isBot = false) => {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw userError || new Error("Please sign in to sync messages.");
+  const { data: thread, error: threadError } = await supabase.from("chat_threads").upsert({ member_id: user.id, target_profile_id: targetProfileId }, { onConflict: "member_id,target_profile_id" }).select("id").single();
+  if (threadError) throw threadError;
+  const { error } = await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: isBot ? null : user.id, is_bot: isBot, body });
+  if (error) throw error;
+  return thread.id as string;
+};
+
+export const syncPaymentSubmission = async (payment: PaymentRequest) => {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw userError || new Error("Please sign in to submit a payment.");
+  const receiptPath = await uploadImage(user.id, "receipts", payment.receiptData);
+  const { error } = await supabase.from("payment_submissions").insert({ user_id: user.id, plan: payment.plan as Exclude<PlanId, "free">, method: payment.method, status: "Pending Admin Verification", amount_pkr: payment.amount, sender_phone: payment.senderPhone, transaction_id: payment.transactionId, receipt_path: receiptPath });
+  if (error) throw error;
+};
+
+export const syncActivity = async (action: string, detail: Record<string, unknown> = {}) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const { error } = await supabase.from("user_activity_events").insert({ user_id: user.id, action, detail });
+  if (error) throw error;
+};
+
+export const signedMediaUrl = async (path: string) => {
+  if (!path || path.startsWith("data:") || path.startsWith("http")) return path;
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60);
+  if (error) throw error;
+  return data.signedUrl;
+};
+
+export const loadAdminRecords = async () => {
+  const [{ data: members, error: membersError }, { data: payments, error: paymentsError }, { data: events, error: eventsError }, { data: threads, error: threadsError }, { data: messages, error: messagesError }] = await Promise.all([
+    supabase.from("member_profiles").select("*").order("created_at", { ascending: false }),
+    supabase.from("payment_submissions").select("*").order("created_at", { ascending: false }),
+    supabase.from("user_activity_events").select("*").order("created_at", { ascending: false }).limit(250),
+    supabase.from("chat_threads").select("*").order("created_at", { ascending: false }),
+    supabase.from("chat_messages").select("*").order("created_at", { ascending: false }).limit(500),
+  ]);
+  if (membersError) throw membersError;
+  if (paymentsError) throw paymentsError;
+  if (eventsError) throw eventsError;
+  if (threadsError) throw threadsError;
+  if (messagesError) throw messagesError;
+  return { members: members || [], payments: payments || [], events: events || [], threads: threads || [], messages: messages || [] };
+};
+
+export const watchAdminChanges = (onChange: () => void) => supabase.channel("admin-records-live")
+  .on("postgres_changes", { event: "*", schema: "public", table: "member_profiles" }, onChange)
+  .on("postgres_changes", { event: "*", schema: "public", table: "payment_submissions" }, onChange)
+  .on("postgres_changes", { event: "*", schema: "public", table: "user_activity_events" }, onChange)
+  .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, onChange)
+  .subscribe();

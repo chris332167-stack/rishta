@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.member_profiles, public.chat_threads, public.chat_messages, public.user_activity_events, public.payment_submissions FROM anon;
