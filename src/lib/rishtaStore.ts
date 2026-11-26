@@ -31,7 +31,7 @@ export const getStoreSnapshot = (): RishtaState => { if (!state) state = readSta
 const readState = (): RishtaState => {
   try {
     const raw = localStorage.getItem(STATE_KEY);
-    if (raw) { const loaded = JSON.parse(raw) as Partial<RishtaState>; const base = makeState(); const profiles = Array.isArray(loaded.profiles) && loaded.profiles.length ? loaded.profiles.map((profile) => { const seed = base.profiles.find((item) => item.id === profile.id); return seed ? { ...seed, ...profile, photo: seed.photo, photos: seed.photos } : profile; }) : base.profiles; return { ...base, ...loaded, profiles, prices: { ...base.prices, ...loaded.prices }, limits: { ...base.limits, ...loaded.limits } }; }
+    if (raw) { const loaded = JSON.parse(raw) as Partial<RishtaState>; const base = makeState(); const profiles = Array.isArray(loaded.profiles) && loaded.profiles.length ? loaded.profiles.map((profile) => { const seed = base.profiles.find((item) => item.id === profile.id); return seed ? { ...seed, ...profile, gender: seed.gender, photo: seed.photo, photos: seed.photos } : profile; }) : base.profiles; return { ...base, ...loaded, profiles, prices: { ...base.prices, ...loaded.prices }, limits: { ...base.limits, ...loaded.limits } }; }
   } catch { /* Recreate the demo store if persisted data is invalid. */ }
   const fresh = makeState();
   try { localStorage.setItem(STATE_KEY, JSON.stringify(fresh)); } catch { /* Storage is optional. */ }
