@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, Check, UserRound, UsersRound, MapPin, GraduationCap, ShieldCheck, Heart } from "lucide-react";
-import { cityOptions, profileAvatarOptions } from "@/data/pakistaniProfiles";
+import { cityOptions } from "@/data/pakistaniProfiles";
 import type { Member } from "@/lib/rishtaStore";
 
 const steps = ["Account", "Profile managed by", "Basics", "Location", "Faith & culture", "Education & career", "Family", "Live selfie verification", "Privacy & preferences"];
@@ -37,7 +37,7 @@ const OnboardingWizard = ({ onClose, onComplete }: Props) => {
   };
   const submit = async () => {
     if (!form.selfieData) { setError("A live camera selfie is required to create your profile."); setStep(7); return; }
-    try { await onComplete({ name: form.name.trim(), email: form.email.trim(), password: form.password, phone: form.phone, age, dateOfBirth: form.dob, height: form.height, city: form.country === "Pakistan" ? form.city : "Overseas Diaspora", gender: form.gender, createdBy: form.createdBy, education: form.education, profession: form.profession, sect: form.sect, caste: form.caste, familyType: form.familyType, maritalStatus: form.maritalStatus, about: form.about, photo: profileAvatarOptions[0], selfieData: form.selfieData, selfieStatus: "Selfie Pending Verification", photoBlurred: form.blurred, guardianManaged: form.guardian || form.createdBy !== "Self" }); }
+    try { await onComplete({ name: form.name.trim(), email: form.email.trim(), password: form.password, phone: form.phone, age, dateOfBirth: form.dob, height: form.height, city: form.country === "Pakistan" ? form.city : "Overseas Diaspora", gender: form.gender, createdBy: form.createdBy, education: form.education, profession: form.profession, sect: form.sect, caste: form.caste, familyType: form.familyType, maritalStatus: form.maritalStatus, about: form.about, photo: "", selfieData: form.selfieData, selfieStatus: "Selfie Pending Verification", photoBlurred: form.blurred, guardianManaged: form.guardian || form.createdBy !== "Self" }); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create your account."); }
   };
   const next = async () => { setError(""); if (step === 0 && (!form.name.trim() || !form.email.includes("@") || form.phone.replace(/\D/g, "").length !== 12 || form.password.length < 8)) { setError("Enter your name, valid email, +92 with 10 digits, and a password of at least 8 characters."); return; } if (step === 2 && (!form.dob || age < 18 || age > 100)) { setError("Please enter a valid date of birth. Members must be at least 18."); return; } if (step === 7 && !form.selfieData) { setError("Capture a live camera selfie before continuing."); return; } if (step < 8) setStep((value) => value + 1); else await submit(); };
