@@ -1,0 +1,1 @@
+ALTER POLICY payment_submissions_select_own_or_admin ON public.payment_submissions USING (auth.uid() = user_id OR public.is_admin())

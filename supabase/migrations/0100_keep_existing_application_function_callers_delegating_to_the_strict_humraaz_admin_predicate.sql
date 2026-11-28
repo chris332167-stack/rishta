@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.is_rishta_admin() RETURNS boolean LANGUAGE sql STABLE SET search_path = '' AS $$ SELECT public.is_admin() $$

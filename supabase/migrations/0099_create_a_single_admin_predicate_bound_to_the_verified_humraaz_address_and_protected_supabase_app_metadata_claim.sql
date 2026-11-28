@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean LANGUAGE sql STABLE SET search_path = '' AS $$ SELECT lower(COALESCE(auth.jwt() ->> 'email', '')) = 'contact@humraazapp.com' AND COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin' $$

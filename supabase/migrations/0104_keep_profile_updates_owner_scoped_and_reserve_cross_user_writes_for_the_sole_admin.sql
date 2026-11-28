@@ -1,0 +1,1 @@
+ALTER POLICY member_profiles_update_own_or_admin ON public.member_profiles USING (auth.uid() = id OR public.is_admin()) WITH CHECK (auth.uid() = id OR public.is_admin())

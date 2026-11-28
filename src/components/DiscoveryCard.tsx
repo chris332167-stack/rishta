@@ -58,11 +58,11 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
     voiceTimer.current = window.setTimeout(() => setVoicePlaying(false), 10000);
   };
   const shareBiodata = async () => {
-    const content = `EasyRishta biodata\n${profile.name}, ${profile.age}\n${profile.city}${profile.country === "Pakistan" ? ", Pakistan" : `, ${profile.country}`}\n${profile.education} · ${profile.profession}\n${profile.sect} · ${profile.caste}\n${profile.familyType}\n${profile.lookingFor}`;
+    const content = `Humraaz biodata\n${profile.name}, ${profile.age}\n${profile.city}${profile.country === "Pakistan" ? ", Pakistan" : `, ${profile.country}`}\n${profile.education} · ${profile.profession}\n${profile.sect} · ${profile.caste}\n${profile.familyType}\n${profile.lookingFor}`;
     if (navigator.share) { try { await navigator.share({ title: `${profile.name} — Rishta Biodata`, text: content }); } catch { /* User cancelled sharing. */ } }
     else { await navigator.clipboard?.writeText(content); window.open(`https://wa.me/?text=${encodeURIComponent(content)}`, "_blank", "noopener,noreferrer"); }
   };
-  const shareOnWhatsApp = () => { const biodata = `${profile.name}, ${profile.age}\n${profile.city}, ${profile.country}\n${profile.education} · ${profile.profession}\n${profile.sect} · ${profile.caste}\n${profile.familyType}\n${profile.lookingFor}`; window.open(`https://wa.me/?text=${encodeURIComponent(`EasyRishta Biodata\n${biodata}`)}`, "_blank", "noopener,noreferrer"); };
+  const shareOnWhatsApp = () => { const biodata = `${profile.name}, ${profile.age}\n${profile.city}, ${profile.country}\n${profile.education} · ${profile.profession}\n${profile.sect} · ${profile.caste}\n${profile.familyType}\n${profile.lookingFor}`; window.open(`https://wa.me/?text=${encodeURIComponent(`Humraaz Biodata\n${biodata}`)}`, "_blank", "noopener,noreferrer"); };
   const confirmPriority = () => { const note = sanitizeSingleLine(priorityNote, 240); if (!note) return; onPriority(note); setPriorityNote(""); setPriorityOpen(false); };
   const rotate = drag.x ? `rotate(${drag.x / 18}deg)` : "rotate(0deg)";
   const promptOne = `My ideal ${profile.city === "Karachi" ? "weekend in Karachi" : `Sunday in ${profile.city}`} includes family, good food and a little time outdoors.`;

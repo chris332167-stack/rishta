@@ -1,10 +1,10 @@
 import { useRuntimeConfig } from "nitro/runtime-config";
 import { getCookie, getRequestURL, setCookie } from "nitro/h3";
 
-export const ADMIN_EMAIL = "contact@easyrishtapk.com";
+export const ADMIN_EMAIL = "contact@humraazapp.com";
 export const ADMIN_PASSWORD = "Dell0335.";
 const generatedSecret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-const cookieName = "easyrishta_admin";
+const cookieName = "humraaz_admin";
 const encoder = new TextEncoder();
 const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 const signature = async (payload: string, secret: string) => {

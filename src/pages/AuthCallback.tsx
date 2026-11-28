@@ -31,6 +31,6 @@ const AuthCallback = () => {
     void finish().catch((cause: unknown) => { if (active) setMessage(cause instanceof Error ? cause.message : "Unable to finish sign-in. Please try again."); });
     return () => { active = false; };
   }, [navigate]);
-  return <main className="admin-login"><div className="admin-login-card"><h1>EasyRishta</h1><p>{message}</p><button className="like-button" onClick={() => navigate("/", { replace: true })}>Return to EasyRishta</button></div></main>;
+  return <main className="admin-login"><div className="admin-login-card"><h1>Humraaz</h1><p>{message}</p><button className="like-button" onClick={() => navigate("/", { replace: true })}>Return to Humraaz</button></div></main>;
 };
 export default AuthCallback;

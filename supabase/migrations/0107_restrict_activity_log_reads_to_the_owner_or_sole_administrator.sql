@@ -1,0 +1,1 @@
+ALTER POLICY user_activity_select_own_or_admin ON public.user_activity_events USING (auth.uid() = user_id OR public.is_admin())
