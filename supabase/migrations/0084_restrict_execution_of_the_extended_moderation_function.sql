@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.admin_review_selfie(UUID, TEXT, TEXT) FROM PUBLIC, anon

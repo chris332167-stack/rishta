@@ -1,0 +1,1 @@
+ALTER TABLE public.member_profiles ADD CONSTRAINT member_profiles_selfie_status_check CHECK (selfie_status IN ('Selfie Pending Verification', 'Verified', 'Rejected', 'reupload_requested', 'Suspended'))

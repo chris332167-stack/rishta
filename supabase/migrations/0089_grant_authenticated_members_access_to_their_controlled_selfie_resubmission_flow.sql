@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.submit_live_selfie(TEXT) TO authenticated

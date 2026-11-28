@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.submit_live_selfie(TEXT) FROM PUBLIC, anon

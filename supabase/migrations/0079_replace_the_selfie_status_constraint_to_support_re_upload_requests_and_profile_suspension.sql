@@ -1,0 +1,1 @@
+ALTER TABLE public.member_profiles DROP CONSTRAINT member_profiles_selfie_status_check

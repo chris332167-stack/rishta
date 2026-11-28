@@ -1,0 +1,1 @@
+REVOKE UPDATE (is_active, admin_reason, selfie_status, plan, updated_at) ON TABLE public.member_profiles FROM authenticated

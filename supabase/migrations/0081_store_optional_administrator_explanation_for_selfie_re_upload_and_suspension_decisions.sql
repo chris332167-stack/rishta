@@ -1,0 +1,1 @@
+ALTER TABLE public.member_profiles ADD COLUMN IF NOT EXISTS admin_reason TEXT
