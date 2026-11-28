@@ -1,0 +1,1 @@
+ALTER TABLE public.peer_blocks ENABLE ROW LEVEL SECURITY

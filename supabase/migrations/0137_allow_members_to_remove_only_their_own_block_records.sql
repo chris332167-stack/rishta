@@ -1,0 +1,1 @@
+CREATE POLICY peer_blocks_delete_own ON public.peer_blocks FOR DELETE TO authenticated USING (user_id = auth.uid())

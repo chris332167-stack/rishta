@@ -1,0 +1,1 @@
+CREATE POLICY peer_messages_insert_sender_participant ON public.peer_messages FOR INSERT TO authenticated WITH CHECK (sender_id = auth.uid() AND EXISTS (SELECT 1 FROM public.peer_threads t WHERE t.id = thread_id AND (auth.uid() = t.member_a OR auth.uid() = t.member_b)))

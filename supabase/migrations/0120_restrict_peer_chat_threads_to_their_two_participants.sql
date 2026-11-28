@@ -1,0 +1,1 @@
+CREATE POLICY peer_threads_select_participant ON public.peer_threads FOR SELECT TO authenticated USING (auth.uid() = member_a OR auth.uid() = member_b)

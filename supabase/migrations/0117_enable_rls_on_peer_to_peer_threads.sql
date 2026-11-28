@@ -1,0 +1,1 @@
+ALTER TABLE public.peer_threads ENABLE ROW LEVEL SECURITY

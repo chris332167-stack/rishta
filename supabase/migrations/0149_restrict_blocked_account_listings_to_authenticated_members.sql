@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.list_blocked_members() FROM PUBLIC, anon

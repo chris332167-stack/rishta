@@ -1,0 +1,1 @@
+DROP POLICY rishta_media_read_approved_gallery ON storage.objects

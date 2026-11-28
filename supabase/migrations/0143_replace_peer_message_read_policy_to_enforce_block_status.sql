@@ -1,0 +1,1 @@
+DROP POLICY peer_messages_select_participant ON public.peer_messages

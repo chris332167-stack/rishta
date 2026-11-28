@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BadgeCheck, BriefcaseBusiness, ChevronLeft, ChevronRight, GraduationCap, Heart, MapPin, MessageCircle, RotateCcw, Share2, ShieldCheck, Sparkles, Star, UsersRound, Volume2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Ban, BriefcaseBusiness, ChevronLeft, ChevronRight, GraduationCap, Heart, MapPin, MessageCircle, RotateCcw, Share2, ShieldCheck, Sparkles, Star, UsersRound, Volume2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { PakistaniProfile } from "@/data/pakistaniProfiles";
@@ -7,8 +7,8 @@ import type { Member } from "@/lib/rishtaStore";
 import { sanitizeSingleLine } from "@/lib/uploadValidation";
 
 type Direction = "left" | "right" | "up";
-type Props = { profile: PakistaniProfile; member?: Member; onSwipe: (direction: Direction) => void; onPriority: (note: string) => void; onPrompt: (text: string) => void; onUndo: () => void; canUndo: boolean };
-const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo, canUndo }: Props) => {
+type Props = { profile: PakistaniProfile; member?: Member; onSwipe: (direction: Direction) => void; onPriority: (note: string) => void; onPrompt: (text: string) => void; onUndo: () => void; canUndo: boolean; onBlock: (profileId: number) => void };
+const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo, canUndo, onBlock }: Props) => {
   const photos = profile.photos?.length ? profile.photos : [profile.photo];
   const [photoIndex, setPhotoIndex] = useState(0);
   const [drag, setDrag] = useState({ x: 0, y: 0 });
@@ -53,9 +53,20 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
   };
   const playVoice = () => {
     if (voicePlaying) { window.speechSynthesis?.cancel(); if (voiceTimer.current) window.clearTimeout(voiceTimer.current); setVoicePlaying(false); return; }
-    setVoicePlaying(true);
-    if ("speechSynthesis" in window) { const greeting = new SpeechSynthesisUtterance(`Assalam-o-Alaikum. I'm ${profile.name.split(" ")[0]} from ${profile.city}. I believe in kindness, family and honest conversations. I look forward to getting to know you.`); greeting.rate = 0.92; greeting.pitch = 1.02; window.speechSynthesis.speak(greeting); }
-    voiceTimer.current = window.setTimeout(() => setVoicePlaying(false), 10000);
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const female = profile.gender === "Female";
+    const first = profile.name.split(" ")[0];
+    const greeting = new SpeechSynthesisUtterance(`Assalam-o-Alaikum, main ${first} ${female ? "rehti" : "rehta"} hoon, ${profile.city} se. I value family, kindness and honest conversations. Aap se baat karke khushi hogi.`);
+    const voices = window.speechSynthesis.getVoices();
+    const romanUrduVoice = voices.find((voice) => /^ur(-|$)/i.test(voice.lang)) || voices.find((voice) => /^en-(PK|IN)/i.test(voice.lang));
+    const genderVoice = voices.find((voice) => /female/i.test(voice.name) === female && /female|male/i.test(voice.name));
+    greeting.voice = genderVoice || romanUrduVoice || voices.find((voice) => /^en-(IN|GB|US)/i.test(voice.lang)) || null;
+    greeting.lang = /^ur/i.test(greeting.voice?.lang || "") ? greeting.voice!.lang : "en-IN";
+    greeting.rate = female ? 0.96 : 0.9; greeting.pitch = female ? 1.16 : 0.82;
+    greeting.onend = () => setVoicePlaying(false); greeting.onerror = () => setVoicePlaying(false);
+    setVoicePlaying(true); window.speechSynthesis.speak(greeting);
+    voiceTimer.current = window.setTimeout(() => { window.speechSynthesis.cancel(); setVoicePlaying(false); }, 12000);
   };
   const shareBiodata = async () => {
     const content = `Humraaz biodata\n${profile.name}, ${profile.age}\n${profile.city}${profile.country === "Pakistan" ? ", Pakistan" : `, ${profile.country}`}\n${profile.education} · ${profile.profession}\n${profile.sect} · ${profile.caste}\n${profile.familyType}\n${profile.lookingFor}`;
@@ -85,7 +96,7 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
         <div className="swipe-actions"><button className="round-swipe pass" aria-label="Pass" onClick={()=>swipeAway("left")}><X/></button><button className="round-swipe priority" aria-label="Priority Salaam" onClick={()=>setPriorityOpen(true)}><Star fill="currentColor"/></button><button className="round-swipe proposal" aria-label="Send interest" onClick={()=>swipeAway("right")}><Heart fill="currentColor"/></button></div>
       </div>
     </article><p className="swipe-hint"><ArrowLeft size={12}/> Swipe left to pass <span>·</span> right for a proposal <span>·</span> up for priority Salaam <ArrowRight size={12}/></p></div>
-    <Sheet open={biodataOpen} onOpenChange={setBiodataOpen}><SheetContent className="biodata-sheet"><SheetHeader><SheetTitle className="biodata-title">{profile.name}’s Rishta Biodata</SheetTitle></SheetHeader><div className={`biodata-gallery ${blurPhotos?"photos-protected":""}`}>{photos.map((src,i)=><img key={`${src}-${i}`} src={src} alt={`${profile.name} portrait ${i+1}`} loading="lazy"/>)}</div><div className="biodata-head"><span><MapPin size={14}/>{profile.city}, {profile.country}</span><button className="photo-protection-toggle" onClick={()=>setBlurPhotos((value)=>!value)}><ShieldCheck size={13}/>{blurPhotos?"Reveal photos":"Blur photos for sharing"}</button><h2>{profile.name}, {profile.age}</h2><p>{profile.profession} · {profile.education}</p></div><div className="biodata-grid">{[["Height",profile.height],["Marital status",profile.maritalStatus],["Sect / Maslak",profile.sect],["Biradari",profile.caste],["Family",profile.familyType],["Siblings",String(profile.siblings)],["Father",profile.fatherOccupation],["Mother",profile.motherOccupation],["Relocation",profile.relocation],["Compatibility",`${score.total}%`]].map(([label,value])=><div key={label}><small>{label.toUpperCase()}</small><b>{value}</b></div>)}</div><p className="biodata-about">{profile.about}</p><div className="biodata-buttons"><button onClick={()=>void shareBiodata()}><Share2 size={15}/> Share biodata</button><button className="whatsapp-share" onClick={shareOnWhatsApp}>WhatsApp parents / Wali</button><button onClick={()=>setBiodataOpen(false)}>Close</button></div></SheetContent></Sheet>
+    <Sheet open={biodataOpen} onOpenChange={setBiodataOpen}><SheetContent className="biodata-sheet"><SheetHeader><SheetTitle className="biodata-title">{profile.name}’s Rishta Biodata</SheetTitle></SheetHeader><div className={`biodata-gallery ${blurPhotos?"photos-protected":""}`}>{photos.map((src,i)=><img key={`${src}-${i}`} src={src} alt={`${profile.name} portrait ${i+1}`} loading="lazy"/>)}</div><div className="biodata-head"><span><MapPin size={14}/>{profile.city}, {profile.country}</span><button className="photo-protection-toggle" onClick={()=>setBlurPhotos((value)=>!value)}><ShieldCheck size={13}/>{blurPhotos?"Reveal photos":"Blur photos for sharing"}</button><h2>{profile.name}, {profile.age}</h2><p>{profile.profession} · {profile.education}</p></div><div className="biodata-grid">{[["Height",profile.height],["Marital status",profile.maritalStatus],["Sect / Maslak",profile.sect],["Biradari",profile.caste],["Family",profile.familyType],["Siblings",String(profile.siblings)],["Father",profile.fatherOccupation],["Mother",profile.motherOccupation],["Relocation",profile.relocation],["Compatibility",`${score.total}%`]].map(([label,value])=><div key={label}><small>{label.toUpperCase()}</small><b>{value}</b></div>)}</div><p className="biodata-about">{profile.about}</p><div className="biodata-buttons"><button onClick={()=>void shareBiodata()}><Share2 size={15}/> Share biodata</button><button className="whatsapp-share" onClick={shareOnWhatsApp}>WhatsApp parents / Wali</button><button className="block-profile-button" onClick={()=>{onBlock(profile.id);setBiodataOpen(false);}}>Block this profile <Ban size={14}/></button><button onClick={()=>setBiodataOpen(false)}>Close</button></div></SheetContent></Sheet>
     <Dialog open={matchOpen} onOpenChange={setMatchOpen}><DialogContent className="match-dialog"><DialogHeader><DialogTitle>{score.total}% aligned on what matters</DialogTitle></DialogHeader><p>Compatibility is a helpful conversation starter—not a promise or substitute for getting to know one another.</p><div className="match-breakdown">{[["Same City",score.sameCity?`Both in ${profile.city}`:`Explore ${profile.city} together`,score.sameCity],["Sect / Maslak",score.sameSect?profile.sect:"Discuss your values together",score.sameSect],["Education tier",score.educationTier?profile.education:"Education & curiosity",score.educationTier],["Family values",score.familyValues?"Family-first outlook":"Talk about family expectations",score.familyValues],["Relocation",score.relocation?profile.relocation:"Discuss location preferences",score.relocation]].map(([label,value,matched])=><div key={String(label)}><span className={matched?"match-check":"match-neutral"}>{matched?"✓":"·"}</span><div><b>{label}</b><small>{value}</small></div></div>)}</div></DialogContent></Dialog>
     <Dialog open={priorityOpen} onOpenChange={setPriorityOpen}><DialogContent className="match-dialog"><DialogHeader><DialogTitle>Send a Priority Salaam</DialogTitle></DialogHeader><p>A thoughtful compliment makes this introduction feel personal. This sends a priority interest with your note.</p><textarea className="priority-note" maxLength={240} value={priorityNote} onChange={(event)=>setPriorityNote(event.target.value)} placeholder={`What stood out to you about ${profile.name.split(" ")[0]}?`}/><button className="priority-send" disabled={!priorityNote.trim()} onClick={confirmPriority}><Star size={15}/> Send Priority Salaam</button></DialogContent></Dialog>
   </>;

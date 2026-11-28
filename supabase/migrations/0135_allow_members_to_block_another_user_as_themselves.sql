@@ -1,0 +1,1 @@
+CREATE POLICY peer_blocks_insert_own ON public.peer_blocks FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid())

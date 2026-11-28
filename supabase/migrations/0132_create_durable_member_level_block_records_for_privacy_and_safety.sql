@@ -1,0 +1,1 @@
+CREATE TABLE public.peer_blocks (user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, blocked_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, blocked_user_id), CONSTRAINT peer_blocks_not_self CHECK (user_id <> blocked_user_id))

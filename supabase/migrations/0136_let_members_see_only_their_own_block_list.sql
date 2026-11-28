@@ -1,0 +1,1 @@
+CREATE POLICY peer_blocks_select_own ON public.peer_blocks FOR SELECT TO authenticated USING (user_id = auth.uid())

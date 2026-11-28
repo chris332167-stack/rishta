@@ -1,0 +1,1 @@
+GRANT INSERT (user_id, plan, method, amount_pkr, sender_phone, transaction_id, receipt_path) ON TABLE public.payment_submissions TO authenticated

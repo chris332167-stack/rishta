@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.list_blocked_members() TO authenticated

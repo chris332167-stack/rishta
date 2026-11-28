@@ -1,0 +1,1 @@
+CREATE POLICY peer_threads_select_participant ON public.peer_threads FOR SELECT TO authenticated USING ((auth.uid() = member_a OR auth.uid() = member_b) AND NOT EXISTS (SELECT 1 FROM public.peer_blocks b WHERE (b.user_id = member_a AND b.blocked_user_id = member_b) OR (b.user_id = member_b AND b.blocked_user_id = member_a)))

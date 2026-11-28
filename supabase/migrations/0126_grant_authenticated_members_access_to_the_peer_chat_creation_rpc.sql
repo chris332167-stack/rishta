@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.start_peer_chat(uuid) TO authenticated

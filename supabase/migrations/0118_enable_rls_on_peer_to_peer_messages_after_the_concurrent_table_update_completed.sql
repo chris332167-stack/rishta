@@ -1,0 +1,1 @@
+ALTER TABLE public.peer_messages ENABLE ROW LEVEL SECURITY

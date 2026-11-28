@@ -1,0 +1,1 @@
+CREATE POLICY peer_messages_select_participant ON public.peer_messages FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.peer_threads t WHERE t.id = thread_id AND (auth.uid() = t.member_a OR auth.uid() = t.member_b)))

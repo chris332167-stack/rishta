@@ -1,0 +1,1 @@
+DROP POLICY peer_threads_select_participant ON public.peer_threads

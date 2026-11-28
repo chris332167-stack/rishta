@@ -1,0 +1,1 @@
+CREATE TABLE public.peer_messages (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), thread_id uuid NOT NULL REFERENCES public.peer_threads(id) ON DELETE CASCADE, sender_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, body text NOT NULL CHECK (length(body) BETWEEN 1 AND 5000), created_at timestamptz NOT NULL DEFAULT now())

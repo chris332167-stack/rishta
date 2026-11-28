@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.deactivate_my_member_profile() TO authenticated
