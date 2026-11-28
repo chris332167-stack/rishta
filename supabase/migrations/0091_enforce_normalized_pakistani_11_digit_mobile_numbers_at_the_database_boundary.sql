@@ -1,0 +1,1 @@
+ALTER TABLE public.payment_submissions ADD CONSTRAINT payment_submissions_sender_phone_check CHECK (sender_phone ~ '^[0-9]{11}$')

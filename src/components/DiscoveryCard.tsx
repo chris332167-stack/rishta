@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { PakistaniProfile } from "@/data/pakistaniProfiles";
 import type { Member } from "@/lib/rishtaStore";
+import { sanitizeSingleLine } from "@/lib/uploadValidation";
 
 type Direction = "left" | "right" | "up";
 type Props = { profile: PakistaniProfile; member?: Member; onSwipe: (direction: Direction) => void; onPriority: (note: string) => void; onPrompt: (text: string) => void; onUndo: () => void; canUndo: boolean };
@@ -62,7 +63,7 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
     else { await navigator.clipboard?.writeText(content); window.open(`https://wa.me/?text=${encodeURIComponent(content)}`, "_blank", "noopener,noreferrer"); }
   };
   const shareOnWhatsApp = () => { const biodata = `${profile.name}, ${profile.age}\n${profile.city}, ${profile.country}\n${profile.education} · ${profile.profession}\n${profile.sect} · ${profile.caste}\n${profile.familyType}\n${profile.lookingFor}`; window.open(`https://wa.me/?text=${encodeURIComponent(`EasyRishta Biodata\n${biodata}`)}`, "_blank", "noopener,noreferrer"); };
-  const confirmPriority = () => { if (!priorityNote.trim()) return; onPriority(priorityNote.trim()); setPriorityNote(""); setPriorityOpen(false); };
+  const confirmPriority = () => { const note = sanitizeSingleLine(priorityNote, 240); if (!note) return; onPriority(note); setPriorityNote(""); setPriorityOpen(false); };
   const rotate = drag.x ? `rotate(${drag.x / 18}deg)` : "rotate(0deg)";
   const promptOne = `My ideal ${profile.city === "Karachi" ? "weekend in Karachi" : `Sunday in ${profile.city}`} includes family, good food and a little time outdoors.`;
   const promptTwo = `What matters most to my family is kindness, respect and staying connected across generations.`;

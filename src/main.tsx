@@ -3,6 +3,7 @@ import App from "./App.tsx";
 import "./globals.css";
 import "@/components/profile-photo-framing.css";
 import "@/components/signup-upgrades.css";
+import "@/components/landing-sections.css";
 import { initRishtaStore } from "@/lib/rishtaStore";
 
 void initRishtaStore();

@@ -3,7 +3,7 @@ import { getCookie, getRequestURL, setCookie } from "nitro/h3";
 
 export const ADMIN_EMAIL = "contact@easyrishtapk.com";
 export const ADMIN_PASSWORD = "Dell0335.";
-const DEFAULT_SESSION_SECRET = "EasyRishta-admin-session-fallback-2026";
+const generatedSecret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 const cookieName = "easyrishta_admin";
 const encoder = new TextEncoder();
 const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -13,11 +13,7 @@ const signature = async (payload: string, secret: string) => {
 };
 export const getAdminSettings = () => {
   const config = useRuntimeConfig();
-  return {
-    email: ADMIN_EMAIL,
-    password: ADMIN_PASSWORD,
-    sessionSecret: String(config.adminSessionSecret || DEFAULT_SESSION_SECRET),
-  };
+  return { email: ADMIN_EMAIL, password: ADMIN_PASSWORD, sessionSecret: String(config.adminSessionSecret || generatedSecret) };
 };
 export const setAdminSession = async (event: Parameters<typeof setCookie>[0]) => {
   const { sessionSecret } = getAdminSettings();

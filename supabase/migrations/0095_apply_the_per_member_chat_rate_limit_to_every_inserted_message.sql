@@ -1,0 +1,1 @@
+CREATE TRIGGER enforce_chat_message_rate_limit BEFORE INSERT ON public.chat_messages FOR EACH ROW EXECUTE FUNCTION public.enforce_chat_message_rate_limit()

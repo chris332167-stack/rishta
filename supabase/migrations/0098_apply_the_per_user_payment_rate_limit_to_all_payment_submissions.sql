@@ -1,0 +1,1 @@
+CREATE TRIGGER enforce_payment_submission_rate_limit BEFORE INSERT ON public.payment_submissions FOR EACH ROW EXECUTE FUNCTION public.enforce_payment_submission_rate_limit()

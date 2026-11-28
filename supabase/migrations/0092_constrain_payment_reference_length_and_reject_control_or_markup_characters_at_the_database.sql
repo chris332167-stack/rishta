@@ -1,0 +1,1 @@
+ALTER TABLE public.payment_submissions ADD CONSTRAINT payment_submissions_transaction_id_check CHECK (length(transaction_id) BETWEEN 1 AND 120 AND transaction_id !~ '[[:cntrl:]<>]')

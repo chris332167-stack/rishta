@@ -86,7 +86,7 @@ export const syncPaymentSubmission = async (payment: PaymentRequest) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw userError || new Error("Please sign in to submit a payment.");
   const receiptPath = await uploadImage(user.id, "receipts", payment.receiptData);
-  const { error } = await supabase.from("payment_submissions").insert({ user_id: user.id, plan: payment.plan as Exclude<PlanId, "free">, method: payment.method, status: "Pending Admin Verification", amount_pkr: payment.amount, sender_phone: payment.senderPhone, transaction_id: payment.transactionId, receipt_path: receiptPath });
+  const { error } = await supabase.from("payment_submissions").insert({ user_id: user.id, plan: payment.plan as Exclude<PlanId, "free">, method: payment.method, status: "Pending Admin Verification", amount_pkr: payment.amount, sender_phone: payment.senderPhone.replace(/\D/g, ""), transaction_id: payment.transactionId, receipt_path: receiptPath });
   if (error) throw error;
 };
 
