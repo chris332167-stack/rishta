@@ -6,6 +6,7 @@ import "./App.css";
 import "./components/rishta-enhancements.css";
 import "./components/luxury.css";
 import "./components/mobile-overhaul.css";
+import "./components/mobile-fixes.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Admin from "./pages/Admin";

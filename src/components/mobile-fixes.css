@@ -1,0 +1,213 @@
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .public-home .mobile-nav,
+  .public-home .footer {
+    display: none !important;
+  }
+
+  .public-landing {
+    width: 100%;
+    min-height: 100dvh;
+    overflow: clip;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .landing-header {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .landing-brand {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .landing-actions {
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .landing-hero,
+  .landing-copy,
+  .landing-visual,
+  .landing-values,
+  .landing-plans,
+  .landing-faq,
+  .landing-footer {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .landing-copy h1 {
+    font-size: clamp(36px, 10vw, 48px);
+    overflow-wrap: anywhere;
+  }
+
+  .landing-copy > p {
+    font-size: clamp(13px, 3.6vw, 15px);
+  }
+
+  .landing-proof {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .landing-proof > div {
+    min-width: 0;
+    gap: 5px;
+  }
+
+  .landing-proof span {
+    overflow-wrap: anywhere;
+  }
+
+  .landing-note {
+    max-width: 72%;
+  }
+
+  .landing-note small {
+    line-height: 1.4;
+  }
+
+  .landing-values > div,
+  .landing-plan-cards > article,
+  .landing-faq > article {
+    min-width: 0;
+  }
+
+  .wide-dialog:has(.onboarding) {
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  .wide-dialog:has(.onboarding) > [data-slot="dialog-header"] {
+    display: none !important;
+  }
+
+  .wide-dialog:has(.onboarding) .onboarding {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .wide-dialog:not(:has(.onboarding)) {
+    width: calc(100vw - 24px) !important;
+    max-width: 520px !important;
+    max-height: calc(100dvh - 24px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+
+  .wide-dialog:not(:has(.onboarding)) input,
+  .wide-dialog:not(:has(.onboarding)) select,
+  .wide-dialog:not(:has(.onboarding)) textarea {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .admin-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-top,
+  .admin-page-heading,
+  .profiles-tools,
+  .payment-review,
+  .identity-review {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .admin-layout {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-nav button {
+    flex: 0 0 auto;
+  }
+
+  .admin-content,
+  .admin-panel,
+  .admin-overview-grid,
+  .admin-kpis {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-overview-grid,
+  .admin-kpis {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-label {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 390px) {
+  .public-landing {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .landing-brand {
+    font-size: 19px;
+  }
+
+  .landing-signup {
+    gap: 4px;
+    padding: 0 8px;
+    font-size: 9px;
+  }
+
+  .landing-copy h1 {
+    font-size: clamp(34px, 9.5vw, 40px);
+  }
+
+  .landing-proof span {
+    font-size: 7px;
+  }
+}
