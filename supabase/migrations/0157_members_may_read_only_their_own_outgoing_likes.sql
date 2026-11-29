@@ -1,0 +1,1 @@
+CREATE POLICY member_likes_select_own ON public.member_likes FOR SELECT TO authenticated USING (from_user_id = auth.uid())

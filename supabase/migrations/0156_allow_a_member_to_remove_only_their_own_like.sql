@@ -1,0 +1,1 @@
+CREATE POLICY member_likes_delete_own ON public.member_likes FOR DELETE TO authenticated USING (from_user_id = auth.uid())

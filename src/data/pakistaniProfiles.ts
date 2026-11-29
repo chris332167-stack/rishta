@@ -3,7 +3,7 @@ export type PakistaniProfile = {
   education: string; profession: string; sect: string; caste: string; familyType: string;
   fatherOccupation: string; motherOccupation: string; siblings: number; height: string;
   maritalStatus: string; about: string; tags: string[]; photo: string; photos: string[]; verified: boolean;
-  relocation: string; lookingFor: string;
+  relocation: string; lookingFor: string; supabaseMemberId?: string; photoBlurred?: boolean;
 };
 
 const cities = ["Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Sialkot", "Gujranwala", "Quetta", "London", "Dubai", "New York", "Toronto", "Riyadh"];

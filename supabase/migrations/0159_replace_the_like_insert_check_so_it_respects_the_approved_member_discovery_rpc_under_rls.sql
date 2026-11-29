@@ -1,0 +1,1 @@
+DROP POLICY member_likes_insert_own ON public.member_likes

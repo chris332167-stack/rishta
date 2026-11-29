@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, DELETE ON TABLE public.member_likes TO authenticated

@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.admin_delete_member(uuid) FROM PUBLIC, anon

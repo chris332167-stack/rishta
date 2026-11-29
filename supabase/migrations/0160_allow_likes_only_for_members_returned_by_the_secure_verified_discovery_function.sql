@@ -1,0 +1,1 @@
+CREATE POLICY member_likes_insert_own ON public.member_likes FOR INSERT TO authenticated WITH CHECK (from_user_id = auth.uid() AND to_user_id IN (SELECT member_id FROM public.list_verified_members()))

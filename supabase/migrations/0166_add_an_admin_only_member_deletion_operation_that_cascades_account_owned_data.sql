@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.admin_delete_member(target_member_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$ BEGIN IF NOT public.is_admin() THEN RAISE EXCEPTION 'Administrator access required'; END IF; DELETE FROM auth.users WHERE id = target_member_id; END; $$

@@ -1,0 +1,1 @@
+CREATE POLICY member_profiles_insert_own ON public.member_profiles FOR INSERT TO authenticated WITH CHECK (auth.uid() = id)

@@ -1,0 +1,1 @@
+CREATE POLICY member_likes_insert_own ON public.member_likes FOR INSERT TO authenticated WITH CHECK (from_user_id = auth.uid() AND EXISTS (SELECT 1 FROM public.member_profiles p WHERE p.id = to_user_id AND p.selfie_status = 'Verified' AND p.is_active = TRUE AND COALESCE(p.profile_data -> 'profileVisible', 'true'::jsonb) <> 'false'::jsonb))

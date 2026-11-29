@@ -1,0 +1,1 @@
+CREATE TABLE public.member_likes (from_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, to_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (from_user_id, to_user_id), CONSTRAINT member_likes_not_self CHECK (from_user_id <> to_user_id))

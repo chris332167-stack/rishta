@@ -1,0 +1,1 @@
+ALTER TABLE public.member_likes ENABLE ROW LEVEL SECURITY

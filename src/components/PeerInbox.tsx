@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, MessageCircle, Search, Send, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -6,7 +6,8 @@ type Person = { member_id: string; display_name: string; age: number; city: stri
 type Thread = { id: string; member_a: string; member_b: string };
 type Message = { id: string; thread_id: string; sender_id: string; body: string; created_at: string };
 type Conversation = { thread: Thread; person: Person; messages: Message[] };
-const PeerInbox = () => {
+type Props = { targetMemberId?: string; initialMessage?: string };
+const PeerInbox = ({ targetMemberId, initialMessage = "" }: Props) => {
   const [userId, setUserId] = useState("");
   const [directory, setDirectory] = useState<Person[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -15,6 +16,7 @@ const PeerInbox = () => {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const autoOpenedTarget = useRef("");
   const refresh = useCallback(async () => {
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) { setError("Sign in to start private member conversations."); return; }
@@ -35,6 +37,7 @@ const PeerInbox = () => {
     setDirectory(safePeople); setConversations(rows); setError("");
   }, []);
   useEffect(() => { void refresh(); const channel = supabase.channel("humraaz-peer-messages").on("postgres_changes", { event: "*", schema: "public", table: "peer_messages" }, () => void refresh()).subscribe(); return () => { void supabase.removeChannel(channel); }; }, [refresh]);
+  useEffect(() => { if (!targetMemberId || !directory.length || autoOpenedTarget.current === targetMemberId) return; const person = directory.find((item) => item.member_id === targetMemberId); if (!person) return; autoOpenedTarget.current = targetMemberId; void (async () => { setBusy(true); try { const { data: threadId, error: threadError } = await supabase.rpc("start_peer_chat", { target_user_id: targetMemberId }); if (threadError) throw threadError; const clean = initialMessage.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 5000); if (clean) { const { error: messageError } = await supabase.from("peer_messages").insert({ thread_id: threadId, sender_id: userId, body: clean }); if (messageError) throw messageError; } setSelected(threadId as string); await refresh(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not open that conversation."); } finally { setBusy(false); } })(); }, [targetMemberId, initialMessage, directory, userId, refresh]);
   const filtered = useMemo(() => directory.filter((person) => `${person.display_name} ${person.city} ${person.profession} ${person.education} ${person.sect} ${person.marital_status}`.toLowerCase().includes(search.toLowerCase())), [directory, search]);
   const openChat = async (person: Person) => {
     setBusy(true); setError("");
