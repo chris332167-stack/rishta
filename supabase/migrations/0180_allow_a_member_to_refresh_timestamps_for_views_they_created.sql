@@ -1,0 +1,1 @@
+CREATE POLICY "members can update their own profile views" ON public.profile_views FOR UPDATE TO authenticated USING (auth.uid() = viewer_id) WITH CHECK (auth.uid() = viewer_id AND viewer_id <> viewed_user_id);

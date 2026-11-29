@@ -1,0 +1,1 @@
+CREATE POLICY "members can read their own view history" ON public.profile_views FOR SELECT TO authenticated USING (auth.uid() = viewer_id OR auth.uid() = viewed_user_id);

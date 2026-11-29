@@ -1,0 +1,1 @@
+ALTER TABLE public.profile_views ENABLE ROW LEVEL SECURITY;

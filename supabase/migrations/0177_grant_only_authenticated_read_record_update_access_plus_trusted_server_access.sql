@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.profile_views TO service_role; GRANT SELECT, INSERT, UPDATE ON TABLE public.profile_views TO authenticated;

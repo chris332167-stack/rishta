@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS public.profile_views (viewer_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, viewed_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, last_viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (viewer_id, viewed_user_id), CONSTRAINT profile_views_not_self CHECK (viewer_id <> viewed_user_id));

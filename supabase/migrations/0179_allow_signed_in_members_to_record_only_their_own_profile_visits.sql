@@ -1,0 +1,1 @@
+CREATE POLICY "members can record their own profile views" ON public.profile_views FOR INSERT TO authenticated WITH CHECK (auth.uid() = viewer_id AND viewer_id <> viewed_user_id);
