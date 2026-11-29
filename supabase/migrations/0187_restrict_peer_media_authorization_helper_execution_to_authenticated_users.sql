@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.can_access_peer_thread(text) FROM PUBLIC, anon;

@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Star, Trash2 } from "lucide-react";
 import type { Member } from "@/lib/rishtaStore";
 import { store } from "@/lib/rishtaStore";
 import { syncMemberProfile } from "@/lib/supabaseSync";
 import { validateImageFile } from "@/lib/uploadValidation";
+import VoiceIntroRecorder from "@/components/VoiceIntroRecorder";
 
 type Props = { member: Member };
 const readImage = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Could not read that image. Please choose another photo.")); reader.readAsDataURL(file); });
 const ProfilePhotoGallery = ({ member }: Props) => {
+  const fileInput = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<string[]>(member.galleryPhotos || []);
   const [uploadError, setUploadError] = useState("");
   const [uploading, setUploading] = useState(false);
-  useEffect(() => setPhotos(member.galleryPhotos || []), [member.id, member.galleryPhotos]);
+  const [voiceIntro, setVoiceIntro] = useState(member.voiceIntro || "");
+  const [savingVoice, setSavingVoice] = useState(false);
+  useEffect(() => { setPhotos(member.galleryPhotos || []); setVoiceIntro(member.voiceIntro || ""); }, [member.id, member.galleryPhotos, member.voiceIntro]);
   const save = async (next: string[]) => {
     setPhotos(next);
     store.updateMember(member.id, { galleryPhotos: next, photo: next[0] || "" });
@@ -35,6 +39,15 @@ const ProfilePhotoGallery = ({ member }: Props) => {
     if (nextIndex < 0 || nextIndex >= photos.length) return;
     const next = [...photos]; [next[index], next[nextIndex]] = [next[nextIndex], next[index]]; void save(next);
   };
-  return <section className="profile-gallery-manager"><header><div><h2>Profile Photos Gallery</h2><p>{photos.length} of 6 photos · At least 3 required · First photo is your primary</p></div><label className="gallery-add" aria-disabled={uploading || photos.length >= 6}><ImagePlus size={16}/>{uploading?"Adding…":"Add photos"}<input className="gallery-file-input" type="file" accept="image/*" multiple disabled={uploading || photos.length >= 6} onChange={(event) => { void addFiles(event.target.files); event.currentTarget.value = ""; }}/></label></header><div className="gallery-progress"><i style={{ width: `${Math.min(100, photos.length / 3 * 100)}%` }}/></div>{uploadError && <p className="admin-error" role="alert">{uploadError}</p>}{photos.length < 3 && <p className="gallery-requirement">Add {3 - photos.length} more photo{photos.length === 2 ? "" : "s"} before exploring Humraaz.</p>}<div className="profile-gallery-grid">{photos.map((src, index) => <article key={`${index}-${src.slice(-24)}`}><img src={src} alt={`Profile gallery photo ${index + 1}`} style={{ objectPosition: "center 20%" }}/><span>{index === 0 ? <><Star size={12} fill="currentColor"/> Primary photo</> : `Photo ${index + 1}`}</span><div><button aria-label="Move photo earlier" disabled={!index} onClick={() => swap(index, index - 1)}><ArrowUp size={14}/></button><button aria-label="Move photo later" disabled={index === photos.length - 1} onClick={() => swap(index, index + 1)}><ArrowDown size={14}/></button><button aria-label="Set as primary" disabled={!index} onClick={() => swap(index, 0)}><Star size={14}/></button><button aria-label="Delete photo" disabled={photos.length <= 3} onClick={() => void save(photos.filter((_, item) => item !== index))}><Trash2 size={14}/></button></div></article>)}</div><button className="gallery-privacy" onClick={() => { const photoBlurred = !member.photoBlurred; store.setAuthenticatedMember({ ...member, photoBlurred }); void syncMemberProfile({ ...member, photoBlurred }).catch((cause: unknown) => setUploadError(cause instanceof Error ? cause.message : "Privacy setting could not be saved.")); }}>{member.photoBlurred ? "Photos are blurred until match · Turn off blur" : "Photos visible to members · Blur photos until match"}</button></section>;
+  const updateVoiceIntro = async (value: string) => {
+    setVoiceIntro(value);
+    setSavingVoice(true);
+    setUploadError("");
+    store.updateMember(member.id, { voiceIntro: value });
+    try { await syncMemberProfile({ ...member, voiceIntro: value }); }
+    catch (cause) { setUploadError(cause instanceof Error ? cause.message : "Your voice intro could not be saved."); }
+    finally { setSavingVoice(false); }
+  };
+  return <section className="profile-gallery-manager"><header><div><h2>Profile Photos Gallery</h2><p>{photos.length} of 6 photos · Add at least 3 · First photo is your primary</p></div><button type="button" className="gallery-add" disabled={uploading || photos.length >= 6} onClick={() => fileInput.current?.click()}><ImagePlus size={17}/>{uploading ? "Uploading…" : "Upload photos"}</button><input ref={fileInput} className="gallery-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading || photos.length >= 6} onChange={(event) => { void addFiles(event.target.files); event.currentTarget.value = ""; }}/></header><p className="gallery-upload-note">Choose JPEG, PNG, or WebP photos from your phone. Approved gallery photos can be seen by signed-in, verified members; your live selfie stays private.</p><div className="gallery-progress"><i style={{ width: `${Math.min(100, photos.length / 3 * 100)}%` }}/></div>{uploadError && <p className="admin-error" role="alert">{uploadError}</p>}{photos.length < 3 && <p className="gallery-requirement">Add {3 - photos.length} more photo{photos.length === 2 ? "" : "s"} before exploring Humraaz.</p>}<div className="profile-gallery-grid">{photos.map((src, index) => <article key={`${index}-${src.slice(-24)}`}><img src={src} alt={`Profile gallery photo ${index + 1}`} style={{ objectPosition: "center 20%" }}/><span>{index === 0 ? <><Star size={12} fill="currentColor"/> Primary photo</> : `Photo ${index + 1}`}</span><div><button aria-label="Move photo earlier" disabled={!index} onClick={() => swap(index, index - 1)}><ArrowUp size={14}/></button><button aria-label="Move photo later" disabled={index === photos.length - 1} onClick={() => swap(index, index + 1)}><ArrowDown size={14}/></button><button aria-label="Set as primary" disabled={!index} onClick={() => swap(index, 0)}><Star size={14}/></button><button aria-label="Delete photo" disabled={photos.length <= 3} onClick={() => void save(photos.filter((_, item) => item !== index))}><Trash2 size={14}/></button></div></article>)}</div><button className="gallery-privacy" onClick={() => { const photoBlurred = !member.photoBlurred; store.setAuthenticatedMember({ ...member, photoBlurred }); void syncMemberProfile({ ...member, photoBlurred }).catch((cause: unknown) => setUploadError(cause instanceof Error ? cause.message : "Privacy setting could not be saved.")); }}>{member.photoBlurred ? "Photos are blurred to others · Show unblurred" : "Photos visible to verified members · Blur until mutual match"}</button><div className="profile-voice-intro"><VoiceIntroRecorder value={voiceIntro} onChange={(value) => void updateVoiceIntro(value)}/>{savingVoice && <small>Saving your voice intro…</small>}</div></section>;
 };
 export default ProfilePhotoGallery;

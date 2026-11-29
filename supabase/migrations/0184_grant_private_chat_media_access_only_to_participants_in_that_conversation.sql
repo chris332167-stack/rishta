@@ -1,0 +1,1 @@
+CREATE POLICY rishta_media_read_peer_chat ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'rishta-private-media' AND (storage.foldername(name))[2] = 'chat' AND public.can_access_peer_thread((storage.foldername(name))[3]));

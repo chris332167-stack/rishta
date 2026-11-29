@@ -137,7 +137,39 @@ const Index = () => {
   useEffect(() => { let active = true; void fetch("/api/admin-session", { credentials: "same-origin" }).then((response) => { if (active) setAdminSession(response.ok); }).catch(() => { if (active) setAdminSession(false); }); return () => { active = false; }; }, []);
   useEffect(() => { let active = true; let channel: ReturnType<typeof watchCurrentChats> | null = null; const refreshChats = async () => { try { store.setSyncedChats(await loadCurrentChats()); } catch { /* Keep local messages visible if the network is unavailable. */ } }; const refreshMember = async () => { try { store.setAuthenticatedMember(await loadCurrentMember()); } catch { /* Keep the local profile visible during transient network failures. */ } }; void supabase.auth.getSession().then(async ({ data }) => { if (!active || !data.session) return; try { await refreshMember(); await refreshChats(); if (active) channel = watchCurrentChats(() => { void refreshChats(); void refreshMember(); }); } catch { /* Auth may precede profile confirmation. */ } }); return () => { active = false; if (channel) void supabase.removeChannel(channel); }; }, []);
   const seeking = member?.lookingForGender || (member?.gender === "Male" ? "Women" : "Men");
-  useEffect(() => { if (!member?.id) { setRemoteProfiles([]); return; } let active = true; const load = async () => { const [{ data: people, error: peopleError }, { data: galleries }, { data: likes }] = await Promise.all([supabase.rpc("list_verified_members"), supabase.rpc("list_visible_member_galleries"), supabase.from("member_likes").select("to_user_id").eq("from_user_id", member.id)]); if (!active || peopleError) return; const paths = new Map<string, string[]>(((galleries || []) as Array<{ member_id: string; gallery_paths: string[] }>).map((item) => [item.member_id, item.gallery_paths])); const rows = await Promise.all(((people || []) as Array<{ member_id: string; display_name: string; age: number; city: string; area: string; gender: string; profession: string; education: string; sect: string; marital_status: string; about: string; looking_for: string; photo_blurred: boolean }>).map(async (item) => { const memberHash = Array.from(item.member_id).reduce((value, char) => (value * 31 + char.charCodeAt(0)) % 2147483000, 7); const id = -501 - memberHash; const gender = item.gender === "Male" ? "Male" as const : "Female" as const; const fallbackStart = Math.max(0, profileAvatarOptions.length - 8); const fallback = gender === "Female" ? profileAvatarOptions[memberHash % Math.max(1, fallbackStart)] : profileAvatarOptions[fallbackStart + memberHash % 8]; const memberPaths = paths.get(item.member_id) || []; const photos = await Promise.all(memberPaths.map((path) => signedMediaUrl(path).catch(() => ""))); const visiblePhotos = photos.filter(Boolean); const photo = visiblePhotos[0] || fallback; return { id, supabaseMemberId: item.member_id, name: item.display_name, gender, age: Number(item.age) || 0, city: item.city || "Pakistan", country: "Pakistan", education: item.education || "Not shared", profession: item.profession || "Not shared", sect: item.sect || "Not shared", caste: "Not shared", familyType: "Family details on profile", fatherOccupation: "Not shared", motherOccupation: "Not shared", siblings: 0, height: "Not shared", maritalStatus: item.marital_status || "Not shared", about: item.about || "", tags: [], photo, photos: visiblePhotos.length ? visiblePhotos : [fallback], verified: true, relocation: "Discuss together", lookingFor: item.looking_for || "", photoBlurred: item.photo_blurred } satisfies PakistaniProfile; })); if (active) { setRemoteProfiles(rows); setRemoteLikes(((likes || []) as Array<{ to_user_id: string }>).map((item) => item.to_user_id)); } }; void load(); const channel = supabase.channel(`discovery-members-${member.id}`).on("postgres_changes", { event: "*", schema: "public", table: "member_profiles" }, () => void load()).subscribe(); return () => { active = false; void supabase.removeChannel(channel); }; }, [member?.id]);
+  useEffect(() => {
+    if (!member?.id) { setRemoteProfiles([]); return; }
+    let active = true;
+    const load = async () => {
+      const [{ data: people, error: peopleError }, { data: galleries }, { data: likes }, { data: voiceIntros }] = await Promise.all([
+        supabase.rpc("list_verified_members"),
+        supabase.rpc("list_visible_member_galleries"),
+        supabase.from("member_likes").select("to_user_id").eq("from_user_id", member.id),
+        supabase.rpc("list_verified_member_voice_intros"),
+      ]);
+      if (!active || peopleError) return;
+      const paths = new Map<string, string[]>(((galleries || []) as Array<{ member_id: string; gallery_paths: string[] }>).map((item) => [item.member_id, item.gallery_paths]));
+      const voicePaths = new Map<string, string>(((voiceIntros || []) as Array<{ member_id: string; voice_intro_path: string }>).map((item) => [item.member_id, item.voice_intro_path]));
+      const rows = await Promise.all(((people || []) as Array<{ member_id: string; display_name: string; age: number; city: string; area: string; gender: string; profession: string; education: string; sect: string; marital_status: string; about: string; looking_for: string; photo_blurred: boolean }>).map(async (item) => {
+        const memberHash = Array.from(item.member_id).reduce((value, char) => (value * 31 + char.charCodeAt(0)) % 2147483000, 7);
+        const id = -501 - memberHash;
+        const gender = item.gender === "Male" ? "Male" as const : "Female" as const;
+        const fallbackStart = Math.max(0, profileAvatarOptions.length - 8);
+        const fallback = gender === "Female" ? profileAvatarOptions[memberHash % Math.max(1, fallbackStart)] : profileAvatarOptions[fallbackStart + memberHash % 8];
+        const memberPaths = paths.get(item.member_id) || [];
+        const photos = await Promise.all(memberPaths.map((path) => signedMediaUrl(path).catch(() => "")));
+        const visiblePhotos = photos.filter(Boolean);
+        const voicePath = voicePaths.get(item.member_id);
+        const voiceIntro = voicePath ? await signedMediaUrl(voicePath).catch(() => undefined) : undefined;
+        const photo = visiblePhotos[0] || fallback;
+        return { id, supabaseMemberId: item.member_id, name: item.display_name, gender, age: Number(item.age) || 0, city: item.city || "Pakistan", country: "Pakistan", education: item.education || "Not shared", profession: item.profession || "Not shared", sect: item.sect || "Not shared", caste: "Not shared", familyType: "Family details on profile", fatherOccupation: "Not shared", motherOccupation: "Not shared", siblings: 0, height: "Not shared", maritalStatus: item.marital_status || "Not shared", about: item.about || "", tags: [], photo, photos: visiblePhotos.length ? visiblePhotos : [fallback], verified: true, relocation: "Discuss together", lookingFor: item.looking_for || "", photoBlurred: item.photo_blurred, voiceIntro } satisfies PakistaniProfile;
+      }));
+      if (active) { setRemoteProfiles(rows); setRemoteLikes(((likes || []) as Array<{ to_user_id: string }>).map((item) => item.to_user_id)); }
+    };
+    void load();
+    const channel = supabase.channel("discovery-members-" + member.id).on("postgres_changes", { event: "*", schema: "public", table: "member_profiles" }, () => void load()).subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [member?.id]);
 
   useEffect(() => { if (member?.selfieStatus !== "reupload_requested") return; notify(`Humraaz needs a new live selfie${member.adminReason ? `: ${member.adminReason}` : ". Open the compact card to retake it."}`); }, [member?.id, member?.selfieStatus, member?.adminReason]);
   useEffect(() => { if (!member) return; const photoCount = member.galleryPhotos?.length || 0; if (photoCount < 3 && section !== "My profile") setSection("My profile"); }, [member?.id, member?.galleryPhotos?.length, section]);

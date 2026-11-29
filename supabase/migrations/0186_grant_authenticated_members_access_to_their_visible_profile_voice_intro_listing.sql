@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.list_verified_member_voice_intros() TO authenticated;

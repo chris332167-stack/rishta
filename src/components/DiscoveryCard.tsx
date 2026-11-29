@@ -21,6 +21,7 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [priorityNote, setPriorityNote] = useState("");
   const [voicePlaying, setVoicePlaying] = useState(false);
+  const voiceAudio = useRef<HTMLAudioElement | null>(null);
   const start = useRef({ x: 0, y: 0 });
   const cardRef = useRef<HTMLElement>(null);
   const score = useMemo(() => {
@@ -32,7 +33,8 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
     return { sameCity, sameSect, educationTier, familyValues, relocation, total: (sameCity ? 35 : 18) + (sameSect ? 25 : 13) + (educationTier ? 15 : 10) + (familyValues ? 15 : 8) + (relocation ? 10 : 5) };
   }, [member, profile]);
   useEffect(() => { setPhotoIndex(0); setDrag({ x: 0, y: 0 }); setDirection(null); setBlurPhotos(Boolean(profile.photoBlurred)); }, [profile.id, profile.photoBlurred]);
-  useEffect(() => () => stopHumraazVoice(), []);
+  useEffect(() => () => { stopHumraazVoice(); voiceAudio.current?.pause(); }, []);
+  useEffect(() => { voiceAudio.current?.pause(); voiceAudio.current = null; setVoicePlaying(false); }, [profile.id]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft") { event.preventDefault(); swipeAway("left"); }
@@ -52,7 +54,16 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
     setDrag({ x: 0, y: 0 }); setDirection(null);
   };
   const playVoice = () => {
-    if (voicePlaying) { stopHumraazVoice(); setVoicePlaying(false); return; }
+    if (voicePlaying) { stopHumraazVoice(); voiceAudio.current?.pause(); setVoicePlaying(false); return; }
+    if (profile.voiceIntro) {
+      const audio = new Audio(profile.voiceIntro);
+      voiceAudio.current = audio;
+      audio.onended = () => setVoicePlaying(false);
+      audio.onerror = () => setVoicePlaying(false);
+      setVoicePlaying(true);
+      void audio.play().catch(() => setVoicePlaying(false));
+      return;
+    }
     const female = profile.gender === "Female";
     const first = profile.name.split(" ")[0];
     const greeting = `Assalam-o-Alaikum, main ${first} ${female ? "rehti" : "rehta"} hoon, ${profile.city} se. ${profile.about || "I value family, kindness and honest conversations."} Aap se baat karke khushi hogi.`;
@@ -93,7 +104,7 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
       </div>
       <div className="swipe-card-body"><div className="swipe-facts"><span><UsersRound size={14}/>{profile.familyType}</span><span><ShieldCheck size={14}/>{profile.sect} · {profile.caste}</span><span><MapPin size={14}/>{profile.relocation}</span></div><p className="swipe-about">{profile.about}</p>
         <div className="prompt-cards"><article><small>GET TO KNOW ME</small><p>{promptOne}</p><button onClick={()=>onPrompt(`Replying to your prompt: “${promptOne}” — I love that. What does a perfect day with family look like for you?`)}><MessageCircle size={13}/> Reply to this prompt</button></article><article><small>WHAT I VALUE</small><p>{promptTwo}</p><button onClick={()=>onPrompt(`Replying to your prompt: “${promptTwo}” — family values matter to me too. How do you like families to be involved?`)}><MessageCircle size={13}/> Reply to this prompt</button></article></div>
-        <div className="voice-bio"><button className={voicePlaying?"playing":""} onClick={playVoice}><Volume2 size={15}/>{voicePlaying?"Playing Salaam intro…":"Listen to 10s Salaam Voice Intro"}<span className="voice-wave">{Array.from({length:12},(_,i)=><i key={i} style={{"--bar":`${8+(i*13)%22}px`} as React.CSSProperties}/>)}</span></button></div>
+        <div className="voice-bio"><button className={voicePlaying?"playing":""} onClick={playVoice}><Volume2 size={15}/>{voicePlaying?"Playing voice intro…":profile.voiceIntro?`Listen to ${profile.name.split(" ")[0]}’s voice intro`:"Hear a spoken profile summary"}<span className="voice-wave">{Array.from({length:12},(_,i)=><i key={i} style={{"--bar":`${8+(i*13)%22}px`} as React.CSSProperties}/>)}</span></button></div>
         <button className="biodata-trigger" onClick={()=>setBiodataOpen(true)}>View Full Biodata & Photos <ArrowRight size={15}/></button>
         <div className="swipe-actions"><button className="round-swipe pass" aria-label="Pass" onClick={()=>swipeAway("left")}><X/></button><button className="round-swipe priority" aria-label="Priority Salaam" onClick={()=>setPriorityOpen(true)}><Star fill="currentColor"/></button><button className="round-swipe chat" aria-label="Chat or message" onClick={onChat}><MessageCircle/></button><button className="round-swipe proposal" aria-label="Send interest" onClick={()=>swipeAway("right")}><Heart fill="currentColor"/></button></div>
       </div>

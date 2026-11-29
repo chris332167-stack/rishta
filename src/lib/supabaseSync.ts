@@ -11,10 +11,11 @@ const normalizeStoragePath = (value: string) => {
 const uploadImage = async (userId: string, category: string, dataUrl: string) => {
   if (!/^data:(image|audio)\//.test(dataUrl)) return normalizeStoragePath(dataUrl);
   const blob = await dataBlob(dataUrl);
-  const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+  const contentType = blob.type.split(";")[0];
+  const extension = contentType.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
   const filename = category === "receipts" ? `${crypto.randomUUID()}.${extension}` : `current.${extension}`;
   const path = `${userId}/${category}/${filename}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: blob.type, upsert: true });
+  const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType, upsert: true });
   if (error) throw error;
   return path;
 };
@@ -104,6 +105,21 @@ export const signedMediaUrl = async (path: string) => {
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60);
   if (error) throw error;
   return data.signedUrl;
+};
+
+export const uploadPeerAttachment = async (threadId: string, file: File) => {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw userError || new Error("Please sign in to attach media.");
+  const contentType = file.type.split(";")[0];
+  const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg"]);
+  if (!allowedTypes.has(contentType)) throw new Error("Choose a JPEG, PNG, WebP image, or supported voice recording.");
+  const maxBytes = contentType.startsWith("audio/") ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+  if (file.size > maxBytes) throw new Error(contentType.startsWith("audio/") ? "Voice notes must be 5 MB or smaller." : "Images must be 10 MB or smaller.");
+  const extension = contentType.split("/")[1]?.replace("jpeg", "jpg") || "bin";
+  const path = `${user.id}/chat/${threadId}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType, upsert: false });
+  if (error) throw error;
+  return path;
 };
 
 export const loadAdminRecords = async () => {
