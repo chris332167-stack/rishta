@@ -5,6 +5,8 @@ import "@/components/profile-photo-framing.css";
 import "@/components/signup-upgrades.css";
 import "@/components/feature-upgrades.css";
 import "@/components/peer-inbox.css";
+import "@/components/peer-inbox-redesign.css";
+import "@/components/inbox-notifications.css";
 import "@/components/landing-sections.css";
 import { initRishtaStore } from "@/lib/rishtaStore";
 
