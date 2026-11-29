@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,14 +8,17 @@ import "./components/rishta-enhancements.css";
 import "./components/luxury.css";
 import "./components/mobile-overhaul.css";
 import "./components/mobile-fixes.css";
+import "./components/local-demo-media.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
-import AuthCallback from "./pages/AuthCallback";
-import PasswordReset from "./pages/PasswordReset";
+
+const Index = lazy(() => import("./pages/Index"));
+const Admin = lazy(() => import("./pages/Admin"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const PasswordReset = lazy(() => import("./pages/PasswordReset"));
 
 const queryClient = new QueryClient();
+const pageLoading = <main className="admin-login"><div className="admin-login-card"><span className="brand-mark">h</span><p>Opening Humraaz…</p></div></main>;
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -22,13 +26,15 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/reset-password" element={<PasswordReset />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense fallback={pageLoading}>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/reset-password" element={<PasswordReset />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

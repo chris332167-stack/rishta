@@ -45,9 +45,9 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
   const capture = () => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) { setError("Wait until your camera preview is ready before capturing."); return; }
-    const canvas = document.createElement("canvas"); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const canvas = document.createElement("canvas"); const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight)); canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
     const context = canvas.getContext("2d"); if (!context) { setError("Could not capture the camera frame. Please retry."); return; }
-    context.drawImage(video, 0, 0, canvas.width, canvas.height); set("selfieData", canvas.toDataURL("image/jpeg", 0.86));
+    context.drawImage(video, 0, 0, canvas.width, canvas.height); set("selfieData", canvas.toDataURL("image/jpeg", 0.78));
     streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; video.srcObject = null; setCameraMessage("Live selfie captured and ready for admin review.");
   };
   const submit = async () => {

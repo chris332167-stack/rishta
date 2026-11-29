@@ -32,7 +32,7 @@ export const submitLiveSelfie = async (dataUrl: string) => {
 export const syncMemberProfile = async (member: Member) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw userError || new Error("Please sign in to save your profile.");
-  const selfiePath = member.selfieData ? await uploadImage(user.id, "selfie", member.selfieData) : null;
+  const selfiePath = member.selfieData ? await uploadImage(user.id, "selfie", member.selfieData) : member.selfiePath || null;
   const voiceIntroPath = member.voiceIntro ? await uploadImage(user.id, "voice", member.voiceIntro) : null;
   const galleryPaths = await Promise.all((member.galleryPhotos || []).map((photo, index) => uploadImage(user.id, `gallery/${index}`, photo)));
   const { error } = await supabase.from("member_profiles").upsert({
@@ -41,7 +41,7 @@ export const syncMemberProfile = async (member: Member) => {
     selfie_path: selfiePath, gallery_paths: galleryPaths, avatar_url: galleryPaths[0] || null, gallery_urls: galleryPaths, photo_blurred: member.photoBlurred,
   }, { onConflict: "id" });
   if (error) throw error;
-  return user.id;
+  return { userId: user.id, selfiePath: selfiePath || undefined };
 };
 
 export const loadCurrentMember = async (): Promise<Member> => {
@@ -52,9 +52,8 @@ export const loadCurrentMember = async (): Promise<Member> => {
   const fields = (data.profile_data || {}) as Record<string, unknown>;
   const galleryPaths = (data.gallery_paths || data.gallery_urls || []) as string[];
   const galleryPhotos = await Promise.all(galleryPaths.map((path) => signedMediaUrl(path)));
-  const selfieData = data.selfie_path ? await signedMediaUrl(data.selfie_path) : undefined;
   const voiceIntro = fields.voiceIntroPath ? await signedMediaUrl(String(fields.voiceIntroPath)) : undefined;
-  return { id: user.id, name: data.display_name, email: data.email, phone: data.phone, age: Number(fields.age || 0), dateOfBirth: String(fields.dateOfBirth || ""), height: String(fields.height || ""), city: String(fields.city || "Pakistan"), area: String(fields.area || ""), gender: fields.gender === "Male" ? "Male" : "Female", lookingFor: String(fields.lookingFor || ""), lookingForGender: fields.lookingForGender === "Men" || fields.lookingForGender === "Women" || fields.lookingForGender === "Both" ? fields.lookingForGender : fields.gender === "Male" ? "Women" : "Men", profileVisible: fields.profileVisible !== false, coverTheme: String(fields.coverTheme || "garden"), createdBy: String(fields.createdBy || "Self"), education: String(fields.education || ""), profession: String(fields.profession || ""), religion: String(fields.religion || "Islam"), sect: String(fields.sect || ""), caste: String(fields.caste || ""), familyType: String(fields.familyType || ""), maritalStatus: String(fields.maritalStatus || ""), about: String(fields.about || ""), photo: galleryPhotos[0] || "", galleryPhotos, voiceIntro, selfieData, selfieStatus: data.selfie_status as Member["selfieStatus"], adminReason: data.admin_reason || undefined, isActive: data.is_active, photoBlurred: data.photo_blurred, guardianManaged: Boolean(fields.guardianManaged), plan: data.plan as PlanId, onboardingComplete: Boolean(fields.onboardingComplete), createdAt: data.created_at };
+  return { id: user.id, name: data.display_name, email: data.email, phone: data.phone, age: Number(fields.age || 0), dateOfBirth: String(fields.dateOfBirth || ""), height: String(fields.height || ""), city: String(fields.city || "Pakistan"), area: String(fields.area || ""), gender: fields.gender === "Male" ? "Male" : "Female", lookingFor: String(fields.lookingFor || ""), lookingForGender: fields.lookingForGender === "Men" || fields.lookingForGender === "Women" || fields.lookingForGender === "Both" ? fields.lookingForGender : fields.gender === "Male" ? "Women" : "Men", profileVisible: fields.profileVisible !== false, coverTheme: String(fields.coverTheme || "garden"), createdBy: String(fields.createdBy || "Self"), education: String(fields.education || ""), profession: String(fields.profession || ""), religion: String(fields.religion || "Islam"), sect: String(fields.sect || ""), caste: String(fields.caste || ""), familyType: String(fields.familyType || ""), maritalStatus: String(fields.maritalStatus || ""), about: String(fields.about || ""), photo: galleryPhotos[0] || "", galleryPhotos, voiceIntro, selfiePath: data.selfie_path || undefined, selfieStatus: data.selfie_status as Member["selfieStatus"], adminReason: data.admin_reason || undefined, isActive: data.is_active, photoBlurred: data.photo_blurred, guardianManaged: Boolean(fields.guardianManaged), plan: data.plan as PlanId, onboardingComplete: Boolean(fields.onboardingComplete), createdAt: data.created_at };
 };
 
 export const loadCurrentChats = async () => {

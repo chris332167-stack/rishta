@@ -1,0 +1,26 @@
+.local-media-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 8px;
+}
+.local-media-tools button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #dce8df;
+  border-radius: 14px;
+  background: #f5faf6;
+  color: #10563b;
+  cursor: pointer;
+}
+.local-media-tools button:disabled { opacity: .5; cursor: not-allowed; }
+.local-media-tools button.recording { color: #b43b48; background: #fff1f1; border-color: #f1c7cd; }
+.local-media-tools .peer-media-picker { display: none; }
+.local-media-error { color: #a52a39; font-size: 12px; }
+.demo-media-notice { margin: 0 12px 8px; color: #786e69; font-size: 12px; line-height: 1.4; }
+.demo-attachment-loading { display: block; min-width: 110px; padding: 12px; color: #746b67; font-size: 13px; }
+.demo-attachment-image { display: block; max-width: min(320px, 65vw); }
+.demo-attachment-image img { display: block; max-height: 320px; max-width: 100%; border-radius: 14px; object-fit: contain; }
+.demo-attachment-audio { display: block; width: min(280px, 62vw); min-height: 40px; }

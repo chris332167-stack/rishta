@@ -21,9 +21,9 @@ const AuthCallback = () => {
       if (draft) {
         const input = JSON.parse(draft) as Omit<Member, "id" | "plan" | "onboardingComplete" | "createdAt">;
         const member: Member = { ...input, id: user.id, email: user.email || input.email, password: undefined, plan: "free", onboardingComplete: true, createdAt: new Date().toISOString() };
-        await syncMemberProfile(member);
+        const synced = await syncMemberProfile(member);
         await syncActivity("Sign up", { city: member.city });
-        store.setAuthenticatedMember(member);
+        store.setAuthenticatedMember({ ...member, selfieData: undefined, selfiePath: synced.selfiePath });
         localStorage.removeItem("rishta-pending-signup");
       }
       if (active) navigate("/", { replace: true });
