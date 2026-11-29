@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import type { PakistaniProfile } from "@/data/pakistaniProfiles";
 import type { Member } from "@/lib/rishtaStore";
 import { sanitizeSingleLine } from "@/lib/uploadValidation";
+import { speakHumraaz, stopHumraazVoice } from "@/lib/humraazVoice";
 
 type Direction = "left" | "right" | "up";
 type Props = { profile: PakistaniProfile; member?: Member; onSwipe: (direction: Direction) => void; onPriority: (note: string) => void; onPrompt: (text: string) => void; onUndo: () => void; canUndo: boolean; onBlock: (profileId: number) => void; onChat: () => void; onUnlike: () => void; isLiked: boolean };
@@ -22,7 +23,6 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
   const [voicePlaying, setVoicePlaying] = useState(false);
   const start = useRef({ x: 0, y: 0 });
   const cardRef = useRef<HTMLElement>(null);
-  const voiceTimer = useRef<number | null>(null);
   const score = useMemo(() => {
     const sameCity = (member?.city || "Lahore").toLowerCase() === profile.city.toLowerCase();
     const sameSect = member?.sect ? member.sect === profile.sect : profile.sect.startsWith("Sunni");
@@ -32,7 +32,7 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
     return { sameCity, sameSect, educationTier, familyValues, relocation, total: (sameCity ? 35 : 18) + (sameSect ? 25 : 13) + (educationTier ? 15 : 10) + (familyValues ? 15 : 8) + (relocation ? 10 : 5) };
   }, [member, profile]);
   useEffect(() => { setPhotoIndex(0); setDrag({ x: 0, y: 0 }); setDirection(null); setBlurPhotos(Boolean(profile.photoBlurred)); }, [profile.id, profile.photoBlurred]);
-  useEffect(() => () => { if (voiceTimer.current) window.clearTimeout(voiceTimer.current); window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => stopHumraazVoice(), []);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft") { event.preventDefault(); swipeAway("left"); }
@@ -52,21 +52,11 @@ const DiscoveryCard = ({ profile, member, onSwipe, onPriority, onPrompt, onUndo,
     setDrag({ x: 0, y: 0 }); setDirection(null);
   };
   const playVoice = () => {
-    if (voicePlaying) { window.speechSynthesis?.cancel(); if (voiceTimer.current) window.clearTimeout(voiceTimer.current); setVoicePlaying(false); return; }
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
+    if (voicePlaying) { stopHumraazVoice(); setVoicePlaying(false); return; }
     const female = profile.gender === "Female";
     const first = profile.name.split(" ")[0];
-    const greeting = new SpeechSynthesisUtterance(`Assalam-o-Alaikum, main ${first} ${female ? "rehti" : "rehta"} hoon, ${profile.city} se. I value family, kindness and honest conversations. Aap se baat karke khushi hogi.`);
-    const voices = window.speechSynthesis.getVoices();
-    const romanUrduVoice = voices.find((voice) => /^ur(-|$)/i.test(voice.lang)) || voices.find((voice) => /^en-(PK|IN)/i.test(voice.lang));
-    const genderVoice = voices.find((voice) => /female/i.test(voice.name) === female && /female|male/i.test(voice.name));
-    greeting.voice = genderVoice || romanUrduVoice || voices.find((voice) => /^en-(IN|GB|US)/i.test(voice.lang)) || null;
-    greeting.lang = /^ur/i.test(greeting.voice?.lang || "") ? greeting.voice!.lang : "en-IN";
-    greeting.rate = female ? 0.96 : 0.9; greeting.pitch = female ? 1.16 : 0.82;
-    greeting.onend = () => setVoicePlaying(false); greeting.onerror = () => setVoicePlaying(false);
-    setVoicePlaying(true); window.speechSynthesis.speak(greeting);
-    voiceTimer.current = window.setTimeout(() => { window.speechSynthesis.cancel(); setVoicePlaying(false); }, 12000);
+    const greeting = `Assalam-o-Alaikum, main ${first} ${female ? "rehti" : "rehta"} hoon, ${profile.city} se. ${profile.about || "I value family, kindness and honest conversations."} Aap se baat karke khushi hogi.`;
+    void speakHumraaz(greeting, female ? "female" : "male", setVoicePlaying);
   };
   const shareBiodata = async () => {
     const content = `Humraaz biodata\n${profile.name}, ${profile.age}\n${profile.city}${profile.country === "Pakistan" ? ", Pakistan" : `, ${profile.country}`}\n${profile.education} · ${profile.profession}\n${profile.sect} · ${profile.caste}\n${profile.familyType}\n${profile.maritalStatus}\n${profile.lookingFor}\n\n${profile.about}`;
