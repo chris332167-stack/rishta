@@ -30,7 +30,10 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Build web bundle
-        run: npm run build
+        run: |
+          npm run build
+          test -f .output/public/index.html
+          test "$(find .output/public -type f | wc -l)" -gt 1
 
       - name: Generate and build a clean Android project
         run: |
