@@ -17,10 +17,17 @@ const ProfilePhotoGallery = ({ member }: Props) => {
   const [savingVoice, setSavingVoice] = useState(false);
   useEffect(() => { setPhotos(member.galleryPhotos || []); setVoiceIntro(member.voiceIntro || ""); }, [member.id, member.galleryPhotos, member.voiceIntro]);
   const save = async (next: string[]) => {
-    setPhotos(next);
-    store.updateMember(member.id, { galleryPhotos: next, photo: next[0] || "" });
-    try { await syncMemberProfile({ ...member, galleryPhotos: next, photo: next[0] || "" }); setUploadError(""); }
-    catch (cause) { setUploadError(cause instanceof Error ? cause.message : "Photos could not be synced. Please retry."); }
+    try {
+      await syncMemberProfile({ ...member, galleryPhotos: next, photo: next[0] || "" });
+      store.updateMember(member.id, { galleryPhotos: next, photo: next[0] || "" });
+      setPhotos(next);
+      setUploadError("");
+      return true;
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Photos could not be synced. Please retry.";
+      setUploadError(message);
+      return false;
+    }
   };
   const addFiles = async (files: FileList | null) => {
     if (!files) return;

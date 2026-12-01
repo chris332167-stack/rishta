@@ -8,6 +8,29 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const splitForSpeech = (text: string) => {
+  const chunks: string[] = [];
+  let current = "";
+  for (const word of text.split(/\s+/)) {
+    if (!word) continue;
+    if (word.length > 180) {
+      if (current) chunks.push(current);
+      current = "";
+      for (let offset = 0; offset < word.length; offset += 180) chunks.push(word.slice(offset, offset + 180));
+      continue;
+    }
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > 180) {
+      chunks.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
@@ -27,23 +50,34 @@ serve(async (req) => {
       : "";
     if (!text) return new Response("Text is required.", { status: 400, headers: corsHeaders });
 
-    const response = await fetch(
-      `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ur&q=${encodeURIComponent(text)}`,
-      { headers: { "User-Agent": "Mozilla/5.0" } },
-    );
-    if (!response.ok) throw new Error(`Urdu speech endpoint returned ${response.status}`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    let binary = "";
-    for (let index = 0; index < bytes.length; index += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+    const language = /[\u0600-\u06ff]/.test(text) ? "ur" : "en";
+    const audioParts: Uint8Array[] = [];
+    for (const chunk of splitForSpeech(text)) {
+      const response = await fetch(
+        `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${language}&q=${encodeURIComponent(chunk)}`,
+        { headers: { "User-Agent": "Mozilla/5.0" } },
+      );
+      if (!response.ok) throw new Error(`Speech provider returned ${response.status}`);
+      audioParts.push(new Uint8Array(await response.arrayBuffer()));
     }
-    console.info(`[${functionName}] Urdu audio generated`, { userId: user.id, bytes: bytes.length });
+    const totalLength = audioParts.reduce((sum, part) => sum + part.length, 0);
+    const audio = new Uint8Array(totalLength);
+    let offset = 0;
+    for (const part of audioParts) {
+      audio.set(part, offset);
+      offset += part.length;
+    }
+    let binary = "";
+    for (let index = 0; index < audio.length; index += 0x8000) {
+      binary += String.fromCharCode(...audio.subarray(index, index + 0x8000));
+    }
+    console.info(`[${functionName}] Speech audio generated`, { userId: user.id, language, bytes: audio.length });
     return new Response(JSON.stringify({ audioBase64: btoa(binary), contentType: "audio/mpeg" }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error(`[${functionName}] Urdu audio generation failed`, error instanceof Error ? error.message : error);
+    console.error(`[${functionName}] Speech generation failed`, error instanceof Error ? error.message : error);
     return new Response("Speech generation unavailable.", { status: 502, headers: corsHeaders });
   }
 });

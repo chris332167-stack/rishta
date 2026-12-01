@@ -1,0 +1,106 @@
+.android-download-prompt {
+  position: fixed;
+  z-index: 30;
+  right: 14px;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  left: 14px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e9dce3;
+  border-radius: 18px;
+  background: #fffefa;
+  box-shadow: 0 16px 48px rgba(44, 29, 38, 0.2);
+  animation: android-prompt-in 220ms ease-out;
+}
+
+.android-download-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #eaf2eb;
+  color: #145438;
+}
+
+.android-download-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.android-download-copy b {
+  color: #332832;
+  font: 600 14px 'Playfair Display', serif;
+}
+
+.android-download-copy span {
+  color: #716970;
+  font-size: 10px;
+}
+
+.android-download-button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: #0f5132;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.android-download-dismiss,
+.android-download-continue {
+  border: 0;
+  background: transparent;
+  color: #70686f;
+}
+
+.android-download-dismiss {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  align-self: start;
+  padding: 0;
+}
+
+.android-download-continue {
+  grid-column: 2 / -1;
+  justify-self: end;
+  padding: 2px 2px 0;
+  font-size: 10px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@keyframes android-prompt-in {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (min-width: 801px) {
+  .android-download-prompt { display: none; }
+}
+
+@media (max-width: 420px) {
+  .android-download-prompt {
+    grid-template-columns: 36px minmax(0, 1fr) 28px;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .android-download-icon { width: 36px; height: 36px; }
+  .android-download-button { grid-column: 1 / 3; grid-row: 2; width: 100%; }
+  .android-download-dismiss { grid-column: 3; grid-row: 1; }
+  .android-download-continue { grid-column: 1 / -1; }
+}

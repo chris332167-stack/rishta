@@ -123,6 +123,13 @@
     min-width: 0;
   }
 
+  .peer-media-status {
+    flex: none;
+    color: #675e65;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
   .content-area {
     padding-bottom: 28px;
   }
