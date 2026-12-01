@@ -114,6 +114,15 @@
     color: var(--plum-dark);
   }
 
+  .selfie-action-card {
+    width: min(620px, calc(100% - 36px));
+    min-width: 0;
+  }
+
+  .selfie-action-camera {
+    min-width: 0;
+  }
+
   .content-area {
     padding-bottom: 28px;
   }
