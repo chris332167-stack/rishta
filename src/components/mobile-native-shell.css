@@ -1,0 +1,127 @@
+@media (max-width: 800px) {
+  :root {
+    --native-safe-top: env(safe-area-inset-top, 0px);
+    --native-safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .rishta-shell {
+    min-height: 100dvh;
+    padding-top: var(--native-safe-top);
+  }
+
+  .main-area {
+    min-height: calc(100dvh - var(--native-safe-top));
+    padding-bottom: calc(66px + var(--native-safe-bottom));
+  }
+
+  .topbar {
+    height: 64px;
+    padding-inline: 16px;
+    background: rgba(255, 255, 255, 0.96);
+  }
+
+  .topbar-mobile {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .native-page-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .native-brand-mark {
+    width: 37px;
+    height: 37px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--plum);
+    color: #fff;
+    font: italic 600 27px 'Playfair Display', serif;
+  }
+
+  .native-header-copy {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+  }
+
+  .native-header-title {
+    overflow: hidden;
+    color: #352b34;
+    font: 600 15px/1.1 'Playfair Display', serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .native-header-location {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #766d74;
+    font-size: 9px;
+  }
+
+  .native-header-location svg {
+    color: var(--plum);
+  }
+
+  .native-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .native-profile-button {
+    width: 33px;
+    height: 33px;
+    border: 0;
+    border-radius: 50%;
+    background: #eadde3;
+    color: var(--plum-dark);
+    font-weight: 700;
+  }
+
+  .top-actions .location-label,
+  .top-actions .small-user {
+    display: none;
+  }
+
+  .mobile-bottom-tabs {
+    height: calc(62px + var(--native-safe-bottom));
+    padding: 4px 8px var(--native-safe-bottom);
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -8px 24px rgba(55, 33, 46, 0.06);
+  }
+
+  .mobile-bottom-tabs button {
+    min-width: 0;
+    flex: 1;
+    height: 54px;
+    gap: 4px;
+    font-size: 8px;
+    font-weight: 600;
+  }
+
+  .mobile-bottom-tabs button.active {
+    color: var(--plum-dark);
+  }
+
+  .content-area {
+    padding-bottom: 28px;
+  }
+}
+
+@media (min-width: 801px) {
+  .mobile-bottom-tabs,
+  .topbar-mobile {
+    display: none;
+  }
+}

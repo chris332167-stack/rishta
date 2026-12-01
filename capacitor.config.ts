@@ -1,7 +1,7 @@
 const config = {
   appId: "com.humraazapp.app",
   appName: "Humraaz",
-  webDir: "dist",
+  webDir: ".output/public",
 };
 
 export default config;

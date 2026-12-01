@@ -8,6 +8,7 @@ import "./components/rishta-enhancements.css";
 import "./components/luxury.css";
 import "./components/mobile-overhaul.css";
 import "./components/mobile-fixes.css";
+import "./components/mobile-native-shell.css";
 import "./components/local-demo-media.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import NotFound from "./pages/NotFound";
