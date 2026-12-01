@@ -29,14 +29,10 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build web bundle
+      - name: Build and package Android APK
         run: |
-          npm run build
-          test -f .output/public/index.html
-          test "$(find .output/public -type f | wc -l)" -gt 1
-
-      - name: Generate and build a clean Android project
-        run: |
+          npm run build:mobile
+          test -f dist/index.html
           rm -rf android
           npx cap add android
           bash scripts/prepare-android-project.sh
