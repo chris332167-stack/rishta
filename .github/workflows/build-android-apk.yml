@@ -26,19 +26,20 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
       - name: Build and package Android APK
         run: |
-          npm run build:mobile
+          CAPACITOR_BUILD=true npx vite build --outDir dist --emptyOutDir
           test -f dist/index.html
-          rm -rf android
-          npx cap add android
+          rm -rf android && npx cap add android
           bash scripts/prepare-android-project.sh
           npx cap sync android
-          chmod +x android/gradlew
-          cd android && ./gradlew assembleDebug --no-daemon
+          chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

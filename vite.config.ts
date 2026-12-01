@@ -5,15 +5,20 @@ import path from "path";
 
 import { nitro } from "nitro/vite";
 
-export default defineConfig(() => ({
-  server: {
-    host: "::",
-    port: 8080,
-  },
-  plugins: [dyadComponentTagger(), react(), nitro()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
+export default defineConfig(() => {
+  const capacitorBuild = process.env.CAPACITOR_BUILD === "true";
+
+  return {
+    server: {
+      host: "::",
+      port: 8080,
     },
-  },
-}));
+    plugins: [dyadComponentTagger(), react(), ...(capacitorBuild ? [] : [nitro()])],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
+    },
+    ...(capacitorBuild ? { build: { outDir: "dist" } } : {}),
+  };
+});
