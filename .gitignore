@@ -11,7 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
-
+/android/.gradle/
+/android/local.properties
+/android/app/build/
+/android/capacitor-cordova-android-plugins/build/
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
