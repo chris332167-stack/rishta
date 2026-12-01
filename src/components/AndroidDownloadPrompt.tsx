@@ -25,7 +25,7 @@ const AndroidDownloadPrompt = () => {
   return <aside className="android-download-prompt" role="dialog" aria-label="Download the Humraaz Android app">
     <div className="android-download-icon"><Smartphone size={20}/></div>
     <div className="android-download-copy"><b>Download Humraaz Android App</b><span>Get the private, mobile-first app.</span></div>
-    <a className="android-download-button" href={downloadUrl} download="humraaz-app.apk"><Download size={16}/> Download app</a>
+    <a className="android-download-button" href={downloadUrl} download="humraaapp.apk"><Download size={16}/> Download app</a>
     <button className="android-download-dismiss" type="button" onClick={dismiss} aria-label="Continue on the website"><X size={17}/></button>
     <button className="android-download-continue" type="button" onClick={dismiss}>Continue on web</button>
   </aside>;
