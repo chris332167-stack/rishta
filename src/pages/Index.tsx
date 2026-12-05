@@ -147,6 +147,8 @@ const Index = () => {
     if (!member?.id) { setRemoteProfiles([]); return; }
     let active = true;
     const load = async () => {
+      const { data: authData } = await supabase.auth.getSession();
+      if (!active || !authData.session) { setRemoteProfiles([]); return; }
       const [{ data: people, error: peopleError }, { data: galleries }, { data: likes }, { data: voiceIntros }] = await Promise.all([
         supabase.rpc("list_verified_members"),
         supabase.rpc("list_visible_member_galleries"),

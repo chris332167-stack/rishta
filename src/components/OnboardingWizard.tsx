@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, Check, Circle, GraduationCap, Heart, MapPin, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { cityOptions } from "@/data/pakistaniProfiles";
 import type { Member } from "@/lib/rishtaStore";
@@ -33,22 +33,42 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
   const passwordChecks = [{ label: "8+ characters", valid: form.password.length >= 8 }, { label: "A letter", valid: passwordRules[0].test(form.password) }, { label: "A number", valid: passwordRules[1].test(form.password) }, { label: "A special character", valid: passwordRules[2].test(form.password) }];
   const validPassword = passwordChecks.every((item) => item.valid);
   const accountReady = Boolean(form.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) && validPhone && validPassword);
-  useEffect(() => () => { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; }, []);
-  useEffect(() => { if (step !== 7) { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; } }, [step]);
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+  useEffect(() => () => stopCamera(), [stopCamera]);
+  useEffect(() => { if (step !== 7) stopCamera(); }, [step, stopCamera]);
   const startCamera = async () => {
     setError("");
     if (!navigator.mediaDevices?.getUserMedia) { setCameraMessage("Camera access is unavailable here. Open this page on HTTPS and allow camera access."); return; }
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } }); streamRef.current = stream; if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); } setCameraMessage("Position your face inside the circle and look at the camera."); }
-    catch { setCameraMessage("Camera permission was blocked or no camera was found. Enable camera access, then try again. A gallery image cannot be used."); }
+    stopCamera();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      if (!videoRef.current) { stream.getTracks().forEach((track) => track.stop()); return; }
+      streamRef.current = stream;
+      videoRef.current.srcObject = stream;
+      await videoRef.current.play();
+      setCameraMessage("Position your face inside the circle and look at the camera.");
+    } catch {
+      stopCamera();
+      setCameraMessage("Camera permission was blocked or no camera was found. Enable camera access, then try again. A gallery image cannot be used.");
+    }
   };
   const capture = () => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) { setError("Wait until your camera preview is ready before capturing."); return; }
     const canvas = document.createElement("canvas"); const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight)); canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
     const context = canvas.getContext("2d"); if (!context) { setError("Could not capture the camera frame. Please retry."); return; }
-    context.drawImage(video, 0, 0, canvas.width, canvas.height); set("selfieData", canvas.toDataURL("image/jpeg", 0.78));
-    streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; video.srcObject = null; setCameraMessage("Live selfie captured and ready for admin review.");
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const captured = canvas.toDataURL("image/jpeg", 0.78);
+    stopCamera();
+    set("selfieData", captured);
+    setCameraMessage("Live selfie captured and ready for admin review.");
   };
   const submit = async () => {
     if (!form.selfieData) { setError("A live camera selfie is required to create your profile."); setStep(7); return; }

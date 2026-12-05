@@ -11,6 +11,7 @@ import "./components/mobile-overhaul.css";
 import "./components/mobile-fixes.css";
 import "./components/mobile-native-shell.css";
 import "./components/local-demo-media.css";
+import "./components/audit-responsive.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 

@@ -79,7 +79,7 @@ const PeerInbox = ({ targetMemberId, initialMessage = "", localPeople, onOpenLoc
   const speak = (text: string, messageId: string) => { if (voicePlaying && speakingMessage === messageId) { stopHumraazVoice(); setVoicePlaying(false); setSpeakingMessage(null); return; } const gender: HumraazGender = current?.person.gender.toLowerCase() === "female" ? "female" : "male"; setSpeakingMessage(messageId); void speakHumraaz(text, gender, (playing) => { setVoicePlaying(playing); if (!playing) setSpeakingMessage(null); }); };
   const current = conversations.find((item) => item.thread.id === selected);
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [current?.messages.length, selected]);
-  const personAvatar = (person: Person) => <span className="peer-avatar">{person.photo_url?<img src={person.photo_url} alt=""/>:person.display_name?.[0]?.toUpperCase()||"H"}<i/></span>;
+  const personAvatar = (person: Person) => <span className="peer-avatar">{person.photo_url?<img src={person.photo_url} alt="" loading="lazy"/>:person.display_name?.[0]?.toUpperCase()||"H"}<i/></span>;
   return <section className={`peer-inbox ${selected ? "chat-open" : ""}`}>
     <header className="peer-inbox-heading"><div><span className="eyebrow"><UsersRound size={13}/> VERIFIED MEMBERS</span><h2>Inbox</h2></div><button className="peer-expand-toggle" aria-expanded={expanded} onClick={()=>setExpanded((value)=>!value)}>Verified members <ChevronDown size={15}/></button></header>
     {error&&<p className="admin-error" role="alert">{error}</p>}

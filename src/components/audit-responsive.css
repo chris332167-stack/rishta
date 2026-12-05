@@ -1,0 +1,179 @@
+/* Keep the global verification card inside profile settings instead of the landing/discovery surface. */
+.main-area:not(:has(.my-profile-card)) > .selfie-action-card {
+  display: none !important;
+}
+
+.selfie-action-card,
+.selfie-action-card > div,
+.selfie-action-buttons {
+  min-width: 0;
+}
+
+.selfie-action-camera,
+.selfie-action-preview {
+  width: min(100%, 420px);
+  aspect-ratio: 4 / 3;
+  height: auto;
+  max-height: 56dvh;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.selfie-action-camera video,
+.selfie-action-preview {
+  object-fit: cover;
+}
+
+.peer-avatar {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.peer-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.peer-avatar i {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+}
+
+.peer-voice {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.peer-voice span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.peer-media-tools > button,
+.peer-compose > button,
+.peer-message-meta button {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  flex: 0 0 40px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+}
+
+@media (min-width: 801px) {
+  .main-area {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .content-area {
+    width: min(100%, 1280px);
+    margin-inline: auto;
+  }
+
+  .page-section,
+  .membership-page,
+  .advisor-page,
+  .messages-section {
+    width: min(100%, 1120px);
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 800px) {
+  html,
+  body,
+  #root,
+  .rishta-shell,
+  .main-area {
+    min-height: 100dvh;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .main-area {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .content-area {
+    min-width: 0;
+    padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .selfie-action-card {
+    width: min(calc(100% - 24px), 620px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin: 12px auto;
+    padding: 16px;
+  }
+
+  .selfie-action-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .selfie-action-buttons button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 390px) {
+  .peer-inbox {
+    padding-inline: 8px;
+  }
+
+  .peer-chat-header {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .peer-chat-header .peer-voice {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    flex-basis: 36px;
+  }
+
+  .peer-chat-header b,
+  .peer-chat-header small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.peer-active-scroll img,
+.peer-attachment-image,
+.person-tile img,
+.my-profile-avatar img,
+.profile-gallery-manager img {
+  max-width: 100%;
+}
