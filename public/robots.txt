@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Sitemap: https://humraazapp.com/sitemap.xml
+Sitemap: https://www.humraazapp.com/sitemap.xml
