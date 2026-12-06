@@ -54,21 +54,31 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
       videoRef.current.srcObject = stream;
       await videoRef.current.play();
       setCameraMessage("Position your face inside the circle and look at the camera.");
-    } catch {
+    } catch (cause) {
       stopCamera();
-      setCameraMessage("Camera permission was blocked or no camera was found. Enable camera access, then try again. A gallery image cannot be used.");
+      const message = cause instanceof DOMException && cause.name === "NotAllowedError"
+        ? "Camera permission was denied. Allow camera access in your browser settings, then try again."
+        : cause instanceof DOMException && cause.name === "NotFoundError"
+          ? "No camera was found on this device. Connect a camera and try again."
+          : cause instanceof Error ? `Camera could not start: ${cause.message}` : "Camera could not start. Check camera permissions and try again.";
+      setCameraMessage(message);
     }
   };
   const capture = () => {
     const video = videoRef.current;
-    if (!video || video.readyState < 2) { setError("Wait until your camera preview is ready before capturing."); return; }
-    const canvas = document.createElement("canvas"); const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight)); canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
+    if (!video || !streamRef.current) { setError("Start the camera before capturing your live selfie."); return; }
+    if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) { setError("The camera preview is still loading. Wait a moment, then capture again."); return; }
+    const canvas = document.createElement("canvas"); const scale = Math.min(1, 900 / Math.max(video.videoWidth, video.videoHeight)); canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
     const context = canvas.getContext("2d"); if (!context) { setError("Could not capture the camera frame. Please retry."); return; }
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const captured = canvas.toDataURL("image/jpeg", 0.78);
+    const captured = canvas.toDataURL("image/jpeg", 0.82);
     stopCamera();
     set("selfieData", captured);
     setCameraMessage("Live selfie captured and ready for admin review.");
+  };
+  const retake = () => {
+    set("selfieData", "");
+    window.requestAnimationFrame(() => void startCamera());
   };
   const submit = async () => {
     if (!form.selfieData) { setError("A live camera selfie is required to create your profile."); setStep(7); return; }
@@ -77,7 +87,7 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
     if (submitting) return;
     setSubmitting(true);
     try { await onComplete({ name: form.name.trim(), email: form.email.trim(), password: form.password, phone: "+92" + phoneDigits.slice(-10), age, dateOfBirth: normalizedDate(form.dob), height: form.height, city: form.city, area: sanitizeSingleLine(form.area, 100), gender: form.gender, createdBy: form.createdBy, education: form.education === "Other / Type Manually" ? sanitizeSingleLine(form.manualEducation, 160) : form.education, profession: sanitizeSingleLine(form.profession, 120), religion: form.religion, sect: form.religion === "Islam" ? form.sect : "", caste: form.caste, familyType: form.familyType, maritalStatus: form.maritalStatus, about: sanitizeSingleLine(form.about, 1200), lookingFor: sanitizeSingleLine(form.lookingFor, 600), photo: "", galleryPhotos: [], selfieData: form.selfieData, selfieStatus: "Selfie Pending Verification", photoBlurred: form.blurred, guardianManaged: form.guardian || form.createdBy !== "Self" }); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create your account."); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Profile setup failed: an unknown error occurred."); }
     finally { setSubmitting(false); }
   };
   const next = async () => {
@@ -97,7 +107,7 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
     {step === 4 && <div className="onboarding-fields"><label>Religion<select value={form.religion} onChange={(e)=>set("religion",e.target.value)}>{["Islam","Christianity","Hinduism","Sikhism / Other"].map((value)=><option key={value}>{value}</option>)}</select></label>{form.religion === "Islam"&&<label>Sect / maslak<select value={form.sect} onChange={(e)=>set("sect",e.target.value)}>{["Sunni","Shia","Ahl-e-Hadith","Deobandi","Barelvi","Prefer not to say"].map((value)=><option key={value}>{value}</option>)}</select></label>}<label>Caste / biradari<select value={form.caste} onChange={(e)=>set("caste",e.target.value)}>{["Prefer not to say","Rajput","Jutt","Arain","Sheikh","Syed","Pathan","Baloch","Mughal","Butt","Other"].map((value)=><option key={value}>{value}</option>)}</select></label></div>}
     {step === 5 && <div className="onboarding-fields"><label>University / institution<select value={form.education} onChange={(e)=>set("education",e.target.value)}>{universities.map((value)=><option key={value}>{value}</option>)}</select></label>{form.education === "Other / Type Manually"&&<label>Institution name<input value={form.manualEducation} onChange={(e)=>set("manualEducation",e.target.value)} placeholder="e.g. University, college or madrasa"/></label>}<label>Profession <span className="field-required">Required</span><input value={form.profession} onChange={(e)=>set("profession",e.target.value)} placeholder="e.g. Physician, teacher, entrepreneur"/></label><label>About you <span className="field-required">45 characters minimum</span><textarea className="about-example-box" value={form.about} onChange={(e)=>set("about",e.target.value)} placeholder="Share what brings you joy, your values, family life and hopes for the future…" rows={5}/><small className={form.about.trim().length>=45?"about-count ready":"about-count"}>{form.about.trim().length} / 45 minimum characters</small></label><label>What are you looking for? <span className="field-optional">Optional</span><textarea value={form.lookingFor} onChange={(e)=>set("lookingFor",e.target.value)} placeholder="e.g. Kind, thoughtful partner who values family" rows={3}/></label></div>}
     {step === 6 && <div className="onboarding-fields"><label>Marital status<select value={form.maritalStatus} onChange={(e)=>set("maritalStatus",e.target.value)}>{["Never married","Divorced","Widowed","Prefer not to say"].map((value)=><option key={value}>{value}</option>)}</select></label><div className="pill-question">Family structure</div><div className="onboarding-pills">{["Nuclear family","Joint family"].map((value)=><button type="button" className={form.familyType===value?"selected":""} key={value} onClick={()=>set("familyType",value)}><UsersRound size={16}/>{value}</button>)}</div></div>}
-    {step === 7 && <><div className="selfie-layout"><div className="camera-frame">{form.selfieData?<img src={form.selfieData} alt="Live captured selfie"/>:<><video ref={videoRef} muted playsInline/><span className="face-guide"/></>}</div><div><b>Live selfie verification only</b><p>{cameraMessage}</p><div className="camera-actions">{form.selfieData?<button type="button" onClick={()=>{set("selfieData","");void startCamera();}}>Retake</button>:<><button type="button" onClick={()=>void startCamera()}>Start camera</button><button type="button" className="capture-selfie" onClick={capture}><Camera size={15}/> Capture</button></>}</div></div></div><small className="selfie-policy">Uploaded or gallery images cannot be used for identity verification. Your selfie is private and sent only for admin review.</small></>}
+    {step === 7 && <><div className="selfie-layout"><div className="camera-frame">{form.selfieData?<img src={form.selfieData} alt="Live captured selfie"/>:<><video ref={videoRef} muted playsInline/><span className="face-guide"/></>}</div><div><b>Live selfie verification only</b><p role="status">{cameraMessage}</p><div className="camera-actions">{form.selfieData?<button type="button" onClick={retake}>Retake</button>:<><button type="button" onClick={()=>void startCamera()}>Start camera</button><button type="button" className="capture-selfie" onClick={capture}><Camera size={15}/> Capture</button></>}</div></div></div><small className="selfie-policy">Uploaded or gallery images cannot be used for identity verification. Your selfie is private and sent only for admin review.</small></>}
     {step === 8 && <><div className="onboarding-pills"><button type="button" className={form.blurred?"selected":""} onClick={()=>set("blurred",!form.blurred)}><ShieldCheck size={16}/> {form.blurred?"Blur photos until mutual match":"Show photos to members"}</button><button type="button" className={form.guardian?"selected":""} onClick={()=>set("guardian",!form.guardian)}><UsersRound size={16}/> {form.guardian?"Family-managed account":"I prefer to manage my profile"}</button></div><div className="preference-summary"><b>Your profile summary</b><span>{form.gender} · {age} · {form.city}{form.area?` · ${form.area}`:""}</span><span>{form.religion}{form.sect?` · ${form.sect}`:""} · {form.caste} · {form.education === "Other / Type Manually" ? form.manualEducation : form.education}</span><span>{form.maritalStatus} · {form.familyType} · {form.profession}</span><span>Live selfie: {form.selfieData?"Captured — pending admin review":"Required"}</span></div></>}
     {error&&<div className="onboarding-error" role="alert">{error}</div>}<div className="onboarding-navigation"><button type="button" className="onboard-back" onClick={()=>step>0?(setError(""),setStep((value)=>value-1)):onClose()}>{step>0?<><ArrowLeft size={16}/> Back</>:"Cancel"}</button><button type="button" className="onboard-next" disabled={submitting} onClick={next}>{submitting?"Creating…":step===8?"Create profile":"Next"}{step===8?<Check size={16}/>:<ArrowRight size={16}/>}</button></div></div></div>;
 };

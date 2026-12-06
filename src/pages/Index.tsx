@@ -16,6 +16,8 @@ import ProfilePhotoGallery from "@/components/ProfilePhotoGallery";
 import LocalChatMediaComposer from "@/components/LocalChatMediaComposer";
 import LocalChatAttachment from "@/components/LocalChatAttachment";
 import ProfileEditorSheet from "@/components/ProfileEditorSheet";
+import { generateHumraazAudio, speakHumraaz } from "@/lib/humraazVoice";
+import { newDemoAttachmentId, saveDemoAttachment } from "@/lib/demoMedia";
 const PeerInbox = lazy(() => import("@/components/PeerInbox"));
 import PeerBlockSettings from "@/components/PeerBlockSettings";
 import { validateImageFile, sanitizeSingleLine } from "@/lib/uploadValidation";
@@ -276,8 +278,25 @@ const Index = () => {
   const rewind = () => { const last = swipeHistory.at(-1); if (!last) return; store.undoSwipe(last.id, last.direction); setSwipeHistory((history) => history.slice(0, -1)); setIndex(0); };
   const sendDemoAttachment = async (attachment: ChatAttachment) => {
     if (typeof activeChat !== "number") return;
-    store.addMessage(activeChat, "", "me", false, attachment);
+    const profileId = activeChat;
+    const profile = data.profiles.find((item) => item.id === profileId);
+    store.addMessage(profileId, "", "me", false, attachment);
     setLocalInboxOpen(true);
+    if (attachment.kind !== "audio" || !profile) return;
+    setTypingChat(profileId);
+    const reply = "Shukriya for sharing your voice note. Aap araam se apni baat share karein—main sun raha/rahi hoon. What would you like to know about my profile?";
+    try {
+      const audio = await generateHumraazAudio(reply);
+      const audioId = newDemoAttachmentId();
+      await saveDemoAttachment(audioId, audio);
+      store.addMessage(profileId, reply, String(profileId), true, { id: audioId, kind: "audio", mimeType: audio.type || "audio/mpeg", name: "Humraaz voice reply.mp3" });
+      void speakHumraaz(reply, profile.gender === "Female" ? "female" : "male");
+    } catch (cause) {
+      store.addMessage(profileId, reply, String(profileId), true);
+      notify(cause instanceof Error ? `Voice reply audio unavailable: ${cause.message}` : "Voice reply audio could not be generated.");
+    } finally {
+      setTypingChat((current) => current === profileId ? null : current);
+    }
   };
   const chatSend = (text: string) => {
     const clean = sanitizeSingleLine(text, 5000);

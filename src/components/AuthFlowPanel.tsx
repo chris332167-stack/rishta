@@ -60,17 +60,17 @@ const AuthFlowPanel = ({ mode, onModeChange, onClose, onAuthenticated }: Props) 
       },
     });
 
-    if (error) throw error;
-    if (!data.user) throw new Error("Supabase did not return a user after sign-up.");
+    if (error) throw new Error(`Supabase sign-up failed: ${error.message}`);
+    if (!data.user) throw new Error("Supabase sign-up failed: no user was returned.");
 
     localStorage.setItem("rishta-pending-signup", JSON.stringify({ ...input, password: undefined }));
     let session = data.session;
     if (!session) {
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
-      if (signInError) throw signInError;
+      if (signInError) throw new Error(`Supabase sign-in after sign-up failed: ${signInError.message}`);
       session = signInData.session;
     }
-    if (!session) throw new Error("Your account was created, but Supabase did not start a session. Please try signing in.");
+    if (!session) throw new Error("Session setup failed after sign-up: Supabase did not return an active session.");
 
     const safeInput = { ...input, password: undefined };
     const created = {

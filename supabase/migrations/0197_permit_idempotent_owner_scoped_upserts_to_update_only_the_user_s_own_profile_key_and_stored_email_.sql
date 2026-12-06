@@ -1,0 +1,1 @@
+GRANT UPDATE (id, email) ON TABLE public.member_profiles TO authenticated;

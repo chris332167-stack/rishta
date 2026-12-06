@@ -6,20 +6,36 @@ let activeUtterance: SpeechSynthesisUtterance | null = null;
 let playbackId = 0;
 let activeOnPlaying: ((playing: boolean) => void) | undefined;
 
+const preferredLanguages = (text: string) => /[\u0600-\u06ff]/.test(text)
+  ? [/^ur(-|$)/i, /^en-(PK|IN)/i, /^en-/i]
+  : [/^en-(PK|IN)/i, /^ur(-|$)/i, /^en-GB/i, /^en-US/i, /^en-/i];
+
 const genderVoice = (gender: HumraazGender, text: string) => {
   const voices = window.speechSynthesis.getVoices();
-  const preferredLanguages = /[\u0600-\u06ff]/.test(text)
-    ? [/^ur(-|$)/i, /^en-(PK|IN)/i, /^en-/i]
-    : [/^en-(IN|PK)/i, /^en-GB/i, /^en-US/i, /^en-/i, /^ur(-|$)/i];
   const genderPattern = gender === "female"
     ? /female|woman|zira|susan|neerja|uzma/i
     : /male|man|david|mark|prabhat|asad/i;
-  for (const language of preferredLanguages) {
-    const languageVoices = voices.filter((voice) => language.test(voice.lang));
-    const match = languageVoices.find((voice) => genderPattern.test(voice.name));
-    if (match || languageVoices[0]) return match || languageVoices[0];
+  const genderMatched = voices.filter((voice) => genderPattern.test(voice.name));
+  for (const language of preferredLanguages(text)) {
+    const match = genderMatched.find((voice) => language.test(voice.lang));
+    if (match) return match;
   }
-  return voices.find((voice) => genderPattern.test(voice.name)) || voices[0];
+  if (genderMatched[0]) return genderMatched[0];
+  for (const language of preferredLanguages(text)) {
+    const regional = voices.find((voice) => language.test(voice.lang));
+    if (regional) return regional;
+  }
+  return voices[0];
+};
+
+export const generateHumraazAudio = async (text: string): Promise<Blob> => {
+  const { data, error } = await supabase.functions.invoke("humraaz-tts", { body: { text: text.slice(0, 1200) } });
+  if (error) throw error;
+  if (typeof data?.audioBase64 !== "string" || !data.audioBase64) throw new Error("Speech service returned no audio.");
+  const binary = atob(data.audioBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return new Blob([bytes], { type: data.contentType || "audio/mpeg" });
 };
 
 const finishPlayback = (id: number) => {
@@ -60,14 +76,12 @@ export const speakHumraaz = async (text: string, gender: HumraazGender, onPlayin
   const speakWithService = async () => {
     if (id !== playbackId) return;
     try {
-      const { data, error } = await supabase.functions.invoke("humraaz-tts", { body: { text: clean, gender } });
-      if (error) throw error;
-      if (typeof data?.audioBase64 !== "string" || !data.audioBase64) throw new Error("Speech service returned no audio.");
+      const blob = await generateHumraazAudio(clean);
       if (id !== playbackId) return;
-      const audio = new Audio(`data:${data.contentType || "audio/mpeg"};base64,${data.audioBase64}`);
+      const audio = new Audio(URL.createObjectURL(blob));
       activeAudio = audio;
-      audio.onended = () => finishPlayback(id);
-      audio.onerror = () => finishPlayback(id);
+      audio.onended = () => { URL.revokeObjectURL(audio.src); finishPlayback(id); };
+      audio.onerror = () => { URL.revokeObjectURL(audio.src); finishPlayback(id); };
       await audio.play();
     } catch {
       finishPlayback(id);
@@ -82,7 +96,7 @@ export const speakHumraaz = async (text: string, gender: HumraazGender, onPlayin
         utterance.voice = voice;
         utterance.lang = voice.lang;
       } else {
-        utterance.lang = /[\u0600-\u06ff]/.test(clean) ? "ur-PK" : "en-IN";
+        utterance.lang = /[\u0600-\u06ff]/.test(clean) ? "ur-PK" : "en-PK";
       }
       utterance.rate = gender === "female" ? 0.97 : 0.92;
       utterance.pitch = gender === "female" ? 1.08 : 0.96;

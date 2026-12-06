@@ -32,15 +32,21 @@ export const submitLiveSelfie = async (dataUrl: string) => {
 export const syncMemberProfile = async (member: Member) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw userError || new Error("Please sign in to save your profile.");
-  const selfiePath = member.selfieData ? await uploadImage(user.id, "selfie", member.selfieData) : member.selfiePath || null;
-  const voiceIntroPath = member.voiceIntro ? await uploadImage(user.id, "voice", member.voiceIntro) : null;
-  const galleryPaths = await Promise.all((member.galleryPhotos || []).map((photo, index) => uploadImage(user.id, `gallery/${index}`, photo)));
+  let selfiePath: string | null;
+  let voiceIntroPath: string | null;
+  let galleryPaths: string[];
+  try { selfiePath = member.selfieData ? await uploadImage(user.id, "selfie", member.selfieData) : member.selfiePath || null; }
+  catch (cause) { throw new Error(`Selfie upload failed: ${cause instanceof Error ? cause.message : "unknown storage error"}`); }
+  try { voiceIntroPath = member.voiceIntro ? await uploadImage(user.id, "voice", member.voiceIntro) : null; }
+  catch (cause) { throw new Error(`Voice intro upload failed: ${cause instanceof Error ? cause.message : "unknown storage error"}`); }
+  try { galleryPaths = await Promise.all((member.galleryPhotos || []).map((photo, index) => uploadImage(user.id, `gallery/${index}`, photo))); }
+  catch (cause) { throw new Error(`Profile photo upload failed: ${cause instanceof Error ? cause.message : "unknown storage error"}`); }
   const { error } = await supabase.from("member_profiles").upsert({
     id: user.id, email: user.email || member.email, display_name: member.name, phone: member.phone || "",
     profile_data: { age: member.age, dateOfBirth: member.dateOfBirth, height: member.height, city: member.city, area: member.area, gender: member.gender, lookingFor: member.lookingFor, lookingForGender: member.lookingForGender, profileVisible: member.profileVisible, coverTheme: member.coverTheme, createdBy: member.createdBy, education: member.education, profession: member.profession, religion: member.religion, sect: member.sect, caste: member.caste, familyType: member.familyType, maritalStatus: member.maritalStatus, about: member.about, voiceIntroPath, guardianManaged: member.guardianManaged, onboardingComplete: member.onboardingComplete },
     selfie_path: selfiePath, gallery_paths: galleryPaths, avatar_url: galleryPaths[0] || null, gallery_urls: galleryPaths, photo_blurred: member.photoBlurred,
   }, { onConflict: "id" });
-  if (error) throw error;
+  if (error) throw new Error(`Profile row save failed: ${error.message}`);
   return { userId: user.id, selfiePath: selfiePath || undefined };
 };
 
