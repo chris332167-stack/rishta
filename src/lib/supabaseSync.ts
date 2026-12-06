@@ -2,6 +2,13 @@ import type { Member, PaymentRequest, PlanId, ChatMessage } from "@/lib/rishtaSt
 import { supabase } from "@/integrations/supabase/client";
 
 const bucket = "rishta-private-media";
+const stepFailure = (step: string, cause: unknown) => {
+  const error = cause as { message?: string; code?: string; status?: number | string; statusCode?: number | string; details?: string; hint?: string };
+  const message = error?.message || (cause instanceof Error ? cause.message : "Unknown error");
+  const metadata = [error?.code && `code ${error.code}`, (error?.statusCode || error?.status) && `status ${error.statusCode || error.status}`, error?.details && error.details, error?.hint && `Hint: ${error.hint}`].filter(Boolean).join(" · ");
+  const action = step.startsWith("storage upload") ? "Check that you are signed in and that the private-media owner-folder policy and file type allow this upload." : step === "member_profiles upsert" ? "Check the member_profiles columns and owner-scoped INSERT/UPDATE policies, then retry." : "Check your sign-in session and retry.";
+  return new Error(`${step} failed: ${message}${metadata ? ` (${metadata})` : ""} ${action}`);
+};
 const dataBlob = async (dataUrl: string) => await (await fetch(dataUrl)).blob();
 const normalizeStoragePath = (value: string) => {
   const marker = `/storage/v1/object/sign/${bucket}/`;
@@ -16,13 +23,13 @@ const uploadImage = async (userId: string, category: string, dataUrl: string) =>
   const filename = category === "receipts" ? `${crypto.randomUUID()}.${extension}` : `current.${extension}`;
   const path = `${userId}/${category}/${filename}`;
   const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType, upsert: true });
-  if (error) throw error;
+  if (error) throw stepFailure(`storage upload (${category})`, error);
   return path;
 };
 
 export const submitLiveSelfie = async (dataUrl: string) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw userError || new Error("Please sign in to submit a selfie.");
+  if (userError || !user) throw userError ? stepFailure("auth.getUser before selfie upload", userError) : new Error("auth.getUser failed before selfie upload: no user is signed in.");
   const path = await uploadImage(user.id, "selfie", dataUrl);
   const { error } = await supabase.rpc("submit_live_selfie", { new_selfie_path: path });
   if (error) throw error;
@@ -31,7 +38,7 @@ export const submitLiveSelfie = async (dataUrl: string) => {
 
 export const syncMemberProfile = async (member: Member) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw userError || new Error("Please sign in to save your profile.");
+  if (userError || !user) throw userError ? stepFailure("auth.getUser before profile save", userError) : new Error("auth.getUser failed before profile save: no active session. Sign in and retry.");
   let selfiePath: string | null;
   let voiceIntroPath: string | null;
   let galleryPaths: string[];
@@ -41,12 +48,16 @@ export const syncMemberProfile = async (member: Member) => {
   catch (cause) { throw new Error(`Voice intro upload failed: ${cause instanceof Error ? cause.message : "unknown storage error"}`); }
   try { galleryPaths = await Promise.all((member.galleryPhotos || []).map((photo, index) => uploadImage(user.id, `gallery/${index}`, photo))); }
   catch (cause) { throw new Error(`Profile photo upload failed: ${cause instanceof Error ? cause.message : "unknown storage error"}`); }
-  const { error } = await supabase.from("member_profiles").upsert({
-    id: user.id, email: user.email || member.email, display_name: member.name, phone: member.phone || "",
-    profile_data: { age: member.age, dateOfBirth: member.dateOfBirth, height: member.height, city: member.city, area: member.area, gender: member.gender, lookingFor: member.lookingFor, lookingForGender: member.lookingForGender, profileVisible: member.profileVisible, coverTheme: member.coverTheme, createdBy: member.createdBy, education: member.education, profession: member.profession, religion: member.religion, sect: member.sect, caste: member.caste, familyType: member.familyType, maritalStatus: member.maritalStatus, about: member.about, voiceIntroPath, guardianManaged: member.guardianManaged, onboardingComplete: member.onboardingComplete },
-    selfie_path: selfiePath, gallery_paths: galleryPaths, avatar_url: galleryPaths[0] || null, gallery_urls: galleryPaths, photo_blurred: member.photoBlurred,
-  }, { onConflict: "id" });
-  if (error) throw new Error(`Profile row save failed: ${error.message}`);
+  let profileError: { message: string; code?: string; details?: string; hint?: string } | null = null;
+  try {
+    const result = await supabase.from("member_profiles").upsert({
+      id: user.id, email: user.email || member.email, display_name: member.name, phone: member.phone || "",
+      profile_data: { age: member.age, dateOfBirth: member.dateOfBirth, height: member.height, city: member.city, area: member.area, gender: member.gender, lookingFor: member.lookingFor, lookingForGender: member.lookingForGender, profileVisible: member.profileVisible, coverTheme: member.coverTheme, createdBy: member.createdBy, education: member.education, profession: member.profession, religion: member.religion, sect: member.sect, caste: member.caste, familyType: member.familyType, maritalStatus: member.maritalStatus, about: member.about, voiceIntroPath, guardianManaged: member.guardianManaged, onboardingComplete: member.onboardingComplete },
+      selfie_path: selfiePath, gallery_paths: galleryPaths, avatar_url: galleryPaths[0] || null, gallery_urls: galleryPaths, photo_blurred: member.photoBlurred,
+    }, { onConflict: "id" });
+    profileError = result.error;
+  } catch (cause) { throw stepFailure("member_profiles upsert", cause); }
+  if (profileError) throw stepFailure("member_profiles upsert", profileError);
   return { userId: user.id, selfiePath: selfiePath || undefined };
 };
 

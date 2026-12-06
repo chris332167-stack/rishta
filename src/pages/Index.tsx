@@ -284,7 +284,7 @@ const Index = () => {
     setLocalInboxOpen(true);
     if (attachment.kind !== "audio" || !profile) return;
     setTypingChat(profileId);
-    const reply = "Shukriya for sharing your voice note. Aap araam se apni baat share karein—main sun raha/rahi hoon. What would you like to know about my profile?";
+    const reply = `Shukriya for sharing your voice note. Aap araam se apni baat share karein—main ${profile.gender === "Female" ? "sun rahi hoon" : "sun raha hoon"}. What would you like to know about my profile?`;
     try {
       const audio = await generateHumraazAudio(reply);
       const audioId = newDemoAttachmentId();
