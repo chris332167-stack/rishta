@@ -3,6 +3,7 @@ import App from "./App.tsx";
 import "./globals.css";
 import "@/components/profile-photo-framing.css";
 import "@/components/signup-upgrades.css";
+import "@/components/auth-flow.css";
 import "@/components/feature-upgrades.css";
 import "@/components/peer-inbox.css";
 import "@/components/peer-inbox-redesign.css";
