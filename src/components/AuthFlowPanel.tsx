@@ -33,16 +33,15 @@ const AuthFlowPanel = ({ mode, onModeChange, onClose, onAuthenticated }: Props) 
 
   const authenticate = async (input: OnboardingInput) => {
     setAuthError("");
-    if (!input.name.trim() || !emailPattern.test(input.email.trim()) || input.password.length < 6 || !/^\+?92\d{10}$/.test((input.phone || "").replace(/\s/g, "")) || input.age < 18 || !input.dateOfBirth || !input.selfieData || input.profession.trim().length < 2 || input.about.trim().length < 45) {
-      throw new Error("Profile validation failed: enter your name, valid email, 6-character password, valid Pakistani mobile, date of birth (18+), live selfie, profession, and 45-character About section before creating the account.");
-    }
+    if (!emailPattern.test(input.email.trim()) || input.password.length < 6) throw new Error("Profile validation failed: enter a valid email address and password of at least 6 characters.");
+    const profileName = input.name.trim() || input.email.trim().split("@")[0];
     const { data, error } = await supabase.auth.signUp({
       email: input.email.trim(),
       password: input.password,
       options: {
         emailRedirectTo: new URL("/auth/callback", window.location.origin).href,
         data: {
-          display_name: input.name,
+          display_name: profileName,
           profile_data: {
             age: input.age,
             dateOfBirth: input.dateOfBirth,
@@ -89,7 +88,7 @@ const AuthFlowPanel = ({ mode, onModeChange, onClose, onAuthenticated }: Props) 
     }
     if (!session || session.user.id !== data.user.id) throw new Error("auth.getSession failed: no active session for the new account was returned. If email confirmation is enabled, disable it in Supabase Auth settings and retry.");
 
-    const safeInput = { ...input, password: undefined };
+    const safeInput = { ...input, name: profileName, phone: /^\+?92\d{10}$/.test((input.phone || "").replace(/\s/g, "")) ? input.phone : "", age: input.age || 18, password: undefined };
     const created = {
       ...safeInput,
       id: data.user.id,

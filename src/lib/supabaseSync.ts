@@ -28,11 +28,14 @@ const uploadImage = async (userId: string, category: string, dataUrl: string) =>
 };
 
 export const submitLiveSelfie = async (dataUrl: string) => {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session) throw sessionError ? stepFailure("auth.getSession before selfie upload", sessionError) : new Error("auth.getSession failed before selfie upload: no active session. Sign in and retry.");
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw userError ? stepFailure("auth.getUser before selfie upload", userError) : new Error("auth.getUser failed before selfie upload: no user is signed in.");
+  if (user.id !== session.user.id) throw new Error("auth session mismatch before selfie upload: the active user changed. Sign in again and retry.");
   const path = await uploadImage(user.id, "selfie", dataUrl);
   const { error } = await supabase.rpc("submit_live_selfie", { new_selfie_path: path });
-  if (error) throw error;
+  if (error) throw stepFailure("submit_live_selfie RPC", error);
   return path;
 };
 

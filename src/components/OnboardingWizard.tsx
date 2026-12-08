@@ -32,7 +32,7 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
   const validPhone = /^92\d{10}$/.test(phoneDigits) || /^0\d{10}$/.test(phoneDigits);
   const heights = Array.from({ length: 31 }, (_, index) => { const inches = 54 + index; return Math.floor(inches / 12) + "'" + inches % 12 + "\""; });
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
-  const accountReady = Boolean(form.name.trim() && emailValid && validPhone && form.password.length >= 6);
+  const accountReady = Boolean(emailValid && form.password.length >= 6);
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -81,9 +81,7 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
     window.requestAnimationFrame(() => void startCamera());
   };
   const submit = async () => {
-    if (!form.selfieData) { setError("A live camera selfie is required to create your profile."); setStep(7); return; }
-    if (form.profession.trim().length < 2) { setError("Add your profession before creating your profile."); setStep(5); return; }
-    if (form.about.trim().length < 45) { setError("Your About section needs at least 45 characters."); setStep(5); return; }
+    if (!emailValid || form.password.length < 6) { setError("Enter a valid email address and password of at least 6 characters."); setStep(0); return; }
     if (submitting) return;
     setSubmitting(true);
     try { await onComplete({ name: form.name.trim(), email: form.email.trim(), password: form.password, phone: "+92" + phoneDigits.slice(-10), age, dateOfBirth: normalizedDate(form.dob), height: form.height, city: form.city, area: sanitizeSingleLine(form.area, 100), gender: form.gender, createdBy: form.createdBy, education: form.education === "Other / Type Manually" ? sanitizeSingleLine(form.manualEducation, 160) : form.education, profession: sanitizeSingleLine(form.profession, 120), religion: form.religion, sect: form.religion === "Islam" ? form.sect : "", caste: form.caste, familyType: form.familyType, maritalStatus: form.maritalStatus, about: sanitizeSingleLine(form.about, 1200), lookingFor: sanitizeSingleLine(form.lookingFor, 600), photo: "", galleryPhotos: [], selfieData: form.selfieData, selfieStatus: "Selfie Pending Verification", photoBlurred: form.blurred, guardianManaged: form.guardian || form.createdBy !== "Self" }); }
@@ -92,7 +90,11 @@ const OnboardingWizard = ({ onClose, onExistingAccount, onComplete }: Props) => 
   };
   const next = async () => {
     setError("");
-    if (step === 0 && !accountReady) { setError(!form.name.trim() ? "Enter your full name." : !emailValid ? "Enter a valid email address." : !validPhone ? "Enter a valid Pakistani mobile number, such as +92 300 1234567." : "Password must be at least 6 characters."); return; }
+    if (step === 0) {
+      if (!accountReady) { setError(!emailValid ? "Enter a valid email address." : "Password must be at least 6 characters."); return; }
+      await submit();
+      return;
+    }
     if (step === 2 && (!normalizedDate(form.dob) || age < 18 || age > 100)) { setError("Enter a valid date of birth. Members must be at least 18."); return; }
     if (step === 5 && (!form.profession.trim() || form.about.trim().length < 45 || (form.education === "Other / Type Manually" && !form.manualEducation.trim()))) { setError(!form.profession.trim() ? "Profession is required." : form.about.trim().length < 45 ? "About needs at least 45 characters." : "Enter your university, college, or madrasa name."); return; }
     if (step === 7 && !form.selfieData) { setError("Capture a live camera selfie before continuing."); return; }

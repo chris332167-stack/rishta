@@ -40,9 +40,10 @@ const LiveSelfieAction = memo(({ member, onSaved }: Props) => {
       stream.current = active;
       video.current.srcObject = active;
       await video.current.play();
-    } catch {
+    } catch (cause) {
       stop();
-      setError("Allow camera access to capture a live selfie. Gallery uploads cannot be used for verification.");
+      const detail = cause instanceof Error ? cause.message : "unknown camera error";
+      setError(`camera.getUserMedia failed: ${detail}. Allow camera access to capture a live selfie. Gallery uploads cannot be used for verification.`);
     }
   };
 
@@ -78,7 +79,7 @@ const LiveSelfieAction = memo(({ member, onSaved }: Props) => {
       onSaved();
       setSaved(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not submit selfie.");
+      setError(cause instanceof Error ? cause.message : `submitLiveSelfie failed: ${String(cause)}. Check the active session and private-media owner-folder policy, then retry.`);
     } finally {
       setSubmitting(false);
     }
