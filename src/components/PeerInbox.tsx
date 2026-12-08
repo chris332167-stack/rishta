@@ -40,30 +40,36 @@ const PeerInbox = ({ targetMemberId, initialMessage = "", localPeople, onOpenLoc
         supabase.from("peer_threads").select("id,member_a,member_b").or(`member_a.eq.${user.id},member_b.eq.${user.id}`),
         supabase.rpc("list_visible_member_galleries"),
       ]);
-      if (peopleError || threadError || galleryError) throw peopleError || threadError || galleryError;
+      const details = [peopleError && `Member directory: ${errorMessage(peopleError)}`, threadError && `Threads: ${errorMessage(threadError)}`, galleryError && `Gallery listing: ${errorMessage(galleryError)}`].filter(Boolean);
       const photos = new Map<string, string[]>(((galleries || []) as Array<{ member_id: string; gallery_paths: string[] }>).map((row) => [row.member_id, row.gallery_paths || []]));
-      const safePeople = await Promise.all(((people || []) as Person[]).map(async (person) => {
+      const safePeople = await Promise.all(((people || []) as Person[]).filter((person) => person.member_id !== user.id).map(async (person) => {
         const path = photos.get(person.member_id)?.[0];
-        return path ? { ...person, photo_url: await signedMediaUrl(path) } : person;
+        return path ? { ...person, photo_url: await signedMediaUrl(path).catch(() => undefined) } : person;
       }));
       const safeThreads = (threads || []) as Thread[];
-      const { data: rows, error: messageError } = safeThreads.length
+      const { data: rows, error: messageError } = !threadError && safeThreads.length
         ? await supabase.from("peer_messages").select("id,thread_id,sender_id,body,created_at,is_bot").in("thread_id", safeThreads.map((thread) => thread.id)).order("created_at")
         : { data: [], error: null };
-      if (messageError) throw messageError;
+      if (messageError) details.push(`Messages: ${errorMessage(messageError)}`);
       const hydrated = await Promise.all(((rows || []) as Message[]).map(async (message) => {
         const media = attachment(message.body);
-        return media ? { ...message, media_kind: media.kind, media_url: await signedMediaUrl(media.path) } : message;
+        if (!media) return message;
+        try { return { ...message, media_kind: media.kind, media_url: await signedMediaUrl(media.path) }; }
+        catch (cause) { details.push(`Attachment ${message.id}: ${errorMessage(cause)}`); return { ...message, media_kind: media.kind }; }
       }));
       const byId = new Map(safePeople.map((person) => [person.member_id, person]));
       const result = safeThreads.flatMap((thread) => {
         const otherId = thread.member_a === user.id ? thread.member_b : thread.member_a;
-        const person = byId.get(otherId);
-        return person ? [{ thread, person, messages: hydrated.filter((message) => message.thread_id === thread.id) }] : [];
+        const person = byId.get(otherId) || { member_id: otherId, display_name: "Humraaz member", age: 0, city: "Pakistan", area: "", gender: "", profession: "", education: "", sect: "", marital_status: "", about: "", looking_for: "", photo_blurred: true };
+        return [{ thread, person, messages: hydrated.filter((message) => message.thread_id === thread.id) }];
       });
       setDirectory(safePeople);
       setConversations(result);
-      setError("");
+      if (details.length) {
+        const message = `Inbox data warning: ${details.join(" · ")}`;
+        setError(message);
+        showError(message);
+      } else setError("");
     } catch (cause) {
       const message = `Inbox refresh failed: ${errorMessage(cause)}`;
       setError(message);
@@ -145,6 +151,10 @@ const PeerInbox = ({ targetMemberId, initialMessage = "", localPeople, onOpenLoc
     void speakHumraaz(text, voiceGenderForProfile(current?.person.gender || "Female"), (playing) => { setVoicePlaying(playing); if (!playing) setSpeakingMessage(null); }, current?.person.member_id || messageId);
   };
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [current?.messages.length, selected]);
+  useEffect(() => {
+    if (!selected || !userId) return;
+    void supabase.from("chat_messages").update({ read_at: new Date().toISOString() }).eq("thread_id", selected).neq("sender_id", userId).is("read_at", null);
+  }, [selected, userId, current?.messages.length]);
   const avatar = (person: Person) => <span className="peer-avatar">{person.photo_url ? <img src={person.photo_url} alt="" loading="lazy"/> : person.display_name?.[0]?.toUpperCase() || "H"}<i/></span>;
   return <section className={`peer-inbox ${selected ? "chat-open" : ""}`}>
     <header className="peer-inbox-heading"><div><span className="eyebrow"><UsersRound size={13}/> VERIFIED MEMBERS</span><h2>Inbox</h2></div><button className="peer-expand-toggle" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>Verified members <ChevronDown size={15}/></button></header>

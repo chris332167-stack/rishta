@@ -41,6 +41,7 @@ const MemberHub = () => {
   const [authMode, setAuthMode] = useState<"onboard" | "login" | "">("");
   const [remotePeople, setRemotePeople] = useState<DiscoveryPerson[]>([]);
   const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [receivedLikeIds, setReceivedLikeIds] = useState<string[]>([]);
   const [passedIds, setPassedIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [peerTargetId, setPeerTargetId] = useState<string>();
@@ -50,26 +51,35 @@ const MemberHub = () => {
   const [busyId, setBusyId] = useState("");
   const [botQuestion, setBotQuestion] = useState("");
   const [botMessages, setBotMessages] = useState([{ from: "bot", text: "Assalam-o-Alaikum! Main aapka Humraaz guide hoon. Family introductions, biodata, safety, plans, privacy ya compatibility ke baare mein pooch sakte hain." }]);
-  const people = useMemo(() => remotePeople.length ? remotePeople : seedPeople, [remotePeople]);
+  const people = useMemo(() => [...seedPeople, ...remotePeople.filter((remote) => !seedPeople.some((seed) => seed.id === remote.id))], [remotePeople]);
   const filteredPeople = useMemo(() => people.filter((p) => !passedIds.includes(p.id) && `${p.name} ${p.city} ${p.profession} ${p.education} ${p.sect} ${p.caste} ${p.about}`.toLowerCase().includes(searchQuery.toLowerCase())), [people, passedIds, searchQuery]);
   const toast = (text: string) => { setNotice(text); window.setTimeout(() => setNotice((current) => current === text ? "" : current), 6000); };
   useEffect(() => {
     let live = true;
     const load = async () => {
-      if (!member) { setRemotePeople([]); return; }
+      setRemotePeople([]);
+      setLikedIds([]);
+      setReceivedLikeIds([]);
+      if (!member) return;
       try {
-        const [{ data: rows, error }, { data: galleries }] = await Promise.all([supabase.rpc("list_verified_members"), supabase.rpc("list_visible_member_galleries")]);
+        const [{ data: rows, error }, { data: galleries, error: galleryError }] = await Promise.all([supabase.rpc("list_verified_members"), supabase.rpc("list_visible_member_galleries")]);
         if (error) throw error;
+        if (galleryError) setNotice(`Gallery refresh failed: ${errorMessage(galleryError)}`);
         const galleryByMember = new Map<string, string[]>(((galleries || []) as Array<{ member_id: string; gallery_paths: string[] }>).map((row) => [row.member_id, row.gallery_paths || []]));
-        const mapped: DiscoveryPerson[] = await Promise.all(((rows || []) as RemotePerson[]).map(async (row) => {
+        const mapped: DiscoveryPerson[] = await Promise.all(((rows || []) as RemotePerson[]).filter((row) => row.member_id !== member.id).map(async (row) => {
           const paths = galleryByMember.get(row.member_id) || [];
           const photos = (await Promise.all(paths.map((path) => signedMediaUrl(path).catch(() => "")))).filter(Boolean);
           const voiceIntro = row.voice_intro_path ? await signedMediaUrl(row.voice_intro_path).catch(() => undefined) : undefined;
-          return { id: row.member_id, name: row.display_name, age: Number(row.age) || 0, city: row.city || "Pakistan", area: row.area || "", gender: row.gender || "Female", profession: row.profession || "Not shared", education: row.education || "Not shared", sect: row.sect || "Not shared", maritalStatus: row.marital_status || "Not shared", about: row.about || "", lookingFor: row.looking_for || "", photoBlurred: Boolean(row.photo_blurred), height: row.height || "Not shared", religion: row.religion || "Not shared", caste: row.caste || "Not shared", familyType: row.family_type || "Not shared", fatherOccupation: row.father_occupation || "Not shared", motherOccupation: row.mother_occupation || "Not shared", siblings: Number(row.siblings) || 0, image: photos[0], photos, voiceIntro };
+          return { id: row.member_id, name: row.display_name || "Humraaz member", age: Number(row.age) || 0, city: row.city || "Pakistan", area: row.area || "", gender: row.gender || "Not shared", profession: row.profession || "Not shared", education: row.education || "Not shared", sect: row.sect || "Not shared", maritalStatus: row.marital_status || "Not shared", about: row.about || "", lookingFor: row.looking_for || "", photoBlurred: Boolean(row.photo_blurred), height: row.height || "Not shared", religion: row.religion || "Not shared", caste: row.caste || "Not shared", familyType: row.family_type || "Not shared", fatherOccupation: row.father_occupation || "Not shared", motherOccupation: row.mother_occupation || "Not shared", siblings: Number(row.siblings) || 0, image: photos[0], photos, voiceIntro };
         }));
-        const { data: likes, error: likesError } = await supabase.from("likes").select("liked_user_id").eq("user_id", member.id);
-        if (likesError) throw likesError;
-        if (live) { setRemotePeople(mapped); setLikedIds(((likes || []) as Array<{ liked_user_id: string }>).map((item) => item.liked_user_id)); }
+        const { data: likes, error: likesError } = await supabase.from("likes").select("user_id,liked_user_id").or(`user_id.eq.${member.id},liked_user_id.eq.${member.id}`);
+        if (live) setRemotePeople(mapped);
+        if (likesError) { if (live) setNotice(`Likes refresh failed: ${errorMessage(likesError)}`); return; }
+        if (live) {
+          const entries = (likes || []) as Array<{ user_id: string; liked_user_id: string }>;
+          setLikedIds(entries.filter((item) => item.user_id === member.id).map((item) => item.liked_user_id));
+          setReceivedLikeIds(entries.filter((item) => item.liked_user_id === member.id).map((item) => item.user_id));
+        }
       } catch (cause) { if (live) setNotice(`Discover refresh failed: ${errorMessage(cause)}`); }
     };
     void load();
@@ -111,6 +121,7 @@ const MemberHub = () => {
     finally { setBusyId(""); }
   };
   const openConversation = (person: DiscoveryPerson) => {
+    if (!member) { setAuthMode("login"); return; }
     if (person.localId) { store.like(person.localId); setActiveLocalChat(person.localId); setSection("Messages"); return; }
     setPeerTargetId(person.id);
     setSection("Messages");
@@ -127,7 +138,7 @@ const MemberHub = () => {
     {!member && <section className="hub-welcome"><span className="eyebrow">THOUGHTFUL INTRODUCTIONS</span><h1>A meaningful connection<br/><em>starts with hello.</em></h1><p>Create an account with email and password. Add profile details, photos, and selfie verification later.</p><div><Button onClick={() => setAuthMode("onboard")}>Create your account</Button><Button variant="outline" onClick={() => setAuthMode("login")}>Sign in</Button></div></section>}
     {member && <main className="hub-content">
       {section === "Discover" && <section><div className="hub-title"><div><span className="eyebrow">MADE FOR YOU</span><h1>Discover <em>profiles.</em></h1><p>Search and explore thoughtful introductions.</p></div></div><input className="hub-search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search name, city, profession, education or values"/><div className="hub-cards">{filteredPeople.map((person) => <HubDiscoveryCard key={person.id} profile={person} liked={likedIds.includes(person.id) || Boolean(person.localId && data.likes.includes(person.localId))} busy={busyId === person.id} onLike={() => void like(person)} onPass={() => pass(person)} onMessage={() => openConversation(person)}/>)}</div>{!filteredPeople.length && <div className="hub-empty"><p>No profiles match this search. Clear it or check back for more introductions.</p><button onClick={() => { setSearchQuery(""); setPassedIds([]); }}>Clear search & passed profiles</button></div>}</section>}
-      {section === "Likes & matches" && <section><div className="hub-title"><div><span className="eyebrow">YOUR CONNECTIONS</span><h1>Your <em>likes.</em></h1></div></div><input className="hub-search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search your likes"/><div className="hub-cards">{people.filter((person) => (likedIds.includes(person.id) || Boolean(person.localId && data.likes.includes(person.localId))) && `${person.name} ${person.city} ${person.profession}`.toLowerCase().includes(searchQuery.toLowerCase())).map((person) => <HubDiscoveryCard key={person.id} profile={person} liked busy={busyId === person.id} onLike={() => {}} onPass={() => pass(person)} onMessage={() => openConversation(person)}/>)}</div></section>}
+      {section === "Likes & matches" && <section><div className="hub-title"><div><span className="eyebrow">YOUR CONNECTIONS</span><h1>Your <em>likes.</em></h1></div><p>Sent interests and members who liked you.</p></div><input className="hub-search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search your likes"/><div className="hub-cards">{people.filter((person) => !passedIds.includes(person.id) && (likedIds.includes(person.id) || receivedLikeIds.includes(person.id) || Boolean(person.localId && data.likes.includes(person.localId))) && `${person.name} ${person.city} ${person.profession}`.toLowerCase().includes(searchQuery.toLowerCase())).map((person) => <HubDiscoveryCard key={person.id} profile={person} liked={likedIds.includes(person.id) || Boolean(person.localId && data.likes.includes(person.localId))} busy={busyId === person.id} onLike={() => void like(person)} onPass={() => pass(person)} onMessage={() => openConversation(person)}/>)}</div>{!people.some((person) => !passedIds.includes(person.id) && (likedIds.includes(person.id) || receivedLikeIds.includes(person.id) || Boolean(person.localId && data.likes.includes(person.localId)))) && <div className="hub-empty"><p>Your likes and requests will appear here.</p><button onClick={() => { setPassedIds([]); setSection("Discover"); }}>Discover profiles</button></div>}</section>}
       {section === "Messages" && <section><div className="hub-title"><div><span className="eyebrow">YOUR CONVERSATIONS</span><h1>Inbox</h1></div></div>{activeLocalChat === "concierge" ? <div className="hub-local-chat"><b>Humraaz Concierge</b><p>Ask about safety, privacy, plans or respectful introductions in Matchmaker AI.</p><button onClick={() => setSection("Matchmaker AI")}>Open Matchmaker AI</button><button onClick={() => setActiveLocalChat(null)}>Back to inbox</button></div> : selectedChats}</section>}
       {section === "Matchmaker AI" && <section className="hub-advisor"><div className="hub-title"><div><span className="eyebrow">PAKISTANI-AWARE GUIDANCE</span><h1>Your Humraaz <em>guide.</em></h1><p>Warm, practical guidance in English and Roman Urdu.</p></div></div><div className="hub-advisor-thread">{botMessages.map((message,index) => <article key={index} className={message.from === "you" ? "mine" : "theirs"}><span>{message.from === "you" ? "You" : "Humraaz"}</span><p>{message.text}</p>{message.from === "bot" && <button onClick={() => void speakHumraaz(message.text, member?.gender === "Female" ? "female" : "male", undefined, member?.id || "humraaz-advisor")} aria-label="Play answer aloud"><Volume2 size={15}/> Listen</button>}</article>)}</div><form className="hub-advisor-compose" onSubmit={sendAdvisor}><input value={botQuestion} onChange={(event) => setBotQuestion(event.target.value)} placeholder="Ask about photos, pricing, safety, matching…"/><button type="submit" disabled={!botQuestion.trim()}><Send size={16}/> Ask</button></form><div className="hub-advisor-quick">{["How does Humraaz work?","How do I reach 100% profile completion?","How are selfie and photos protected?","What are red flags?","What plans and prices are available?"].map((question) => <button key={question} onClick={() => { setBotQuestion(question); setBotMessages((previous) => [...previous, { from: "you", text: question }, { from: "bot", text: advisorAnswer(question) }]); }}>{question}</button>)}</div></section>}
       {section === "My profile" && <section><div className="hub-title"><div><span className="eyebrow">YOUR STORY, YOUR WAY</span><h1>My <em>profile.</em></h1><p>{member.name} · {member.email}</p></div></div>{(member.selfieStatus !== "Verified" || !member.selfiePath) && <LiveSelfieAction member={member} onSaved={() => { toast("Selfie submitted for review."); void loadCurrentMember().then((updated) => updated && store.setAuthenticatedMember(updated)); }}/>}<ProfilePhotoGallery member={member}/></section>}

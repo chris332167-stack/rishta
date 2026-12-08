@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS chat_threads_update_owner_or_admin ON public.chat_threads;

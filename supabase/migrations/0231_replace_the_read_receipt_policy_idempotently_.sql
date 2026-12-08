@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS chat_messages_update_participant_read_receipt ON public.chat_messages;

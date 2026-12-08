@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS chat_threads_insert_owner ON public.chat_threads;

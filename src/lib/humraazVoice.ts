@@ -13,7 +13,8 @@ const genderVoice = (gender: HumraazGender, text: string, profileId: string) => 
   const voices = window.speechSynthesis.getVoices();
   const genderPattern = gender === "female"
     ? /female|woman|zira|susan|neerja|uzma|heera|sana/i
-    : /male|man|david|mark|prabhat|asad|ravi|veer/i;
+    : /\b(?:male|man|david|mark|prabhat|asad|ravi|veer)\b/i;
+  const oppositePattern = gender === "female" ? /\b(?:male|man|david|mark|prabhat|asad|ravi|veer)\b/i : /female|woman|zira|susan|neerja|uzma|heera|sana/i;
   const matched = voices.filter((voice) => genderPattern.test(voice.name));
   for (const language of preferredLanguages(text)) {
     const localized = matched.filter((voice) => language.test(voice.lang));
@@ -21,10 +22,12 @@ const genderVoice = (gender: HumraazGender, text: string, profileId: string) => 
   }
   if (matched.length) return matched[hash(profileId) % matched.length];
   for (const language of preferredLanguages(text)) {
-    const localized = voices.filter((voice) => language.test(voice.lang));
+    const localized = voices.filter((voice) => language.test(voice.lang) && !oppositePattern.test(voice.name));
     if (localized.length) return localized[hash(`${profileId}:${gender}`) % localized.length];
   }
-  return voices.length ? voices[hash(profileId) % voices.length] : undefined;
+  const compatible = voices.filter((voice) => !oppositePattern.test(voice.name));
+  const fallbackPool = compatible.length ? compatible : voices;
+  return fallbackPool.length ? fallbackPool[hash(profileId) % fallbackPool.length] : undefined;
 };
 
 export const generateHumraazAudio = async (text: string): Promise<Blob> => {
