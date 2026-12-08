@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.list_verified_members() TO authenticated;

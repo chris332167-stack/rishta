@@ -1,10 +1,11 @@
 import type { Member, PaymentRequest, PlanId, ChatMessage } from "@/lib/rishtaStore";
 import { supabase } from "@/integrations/supabase/client";
+import { errorMessage } from "@/lib/errorMessage";
 
 const bucket = "rishta-private-media";
 const stepFailure = (step: string, cause: unknown) => {
   const error = cause as { message?: string; code?: string; status?: number | string; statusCode?: number | string; details?: string; hint?: string };
-  const message = error?.message || (cause instanceof Error ? cause.message : "Unknown error");
+  const message = error?.message || errorMessage(cause);
   const metadata = [error?.code && `code ${error.code}`, (error?.statusCode || error?.status) && `status ${error.statusCode || error.status}`, error?.details && error.details, error?.hint && `Hint: ${error.hint}`].filter(Boolean).join(" · ");
   const action = step.startsWith("storage upload") ? "Check that you are signed in and that the private-media owner-folder policy and file type allow this upload." : step === "member_profiles upsert" ? "Check the member_profiles columns and owner-scoped INSERT/UPDATE policies, then retry." : "Check your sign-in session and retry.";
   return new Error(`${step} failed: ${message}${metadata ? ` (${metadata})` : ""} ${action}`);

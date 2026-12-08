@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Camera, Check, RefreshCw } from "lucide-react";
 import { store, type Member } from "@/lib/rishtaStore";
 import { submitLiveSelfie } from "@/lib/supabaseSync";
+import { errorMessage } from "@/lib/errorMessage";
 
 type Props = { member: Member; onSaved: () => void };
 const LiveSelfieAction = memo(({ member, onSaved }: Props) => {
@@ -79,7 +80,7 @@ const LiveSelfieAction = memo(({ member, onSaved }: Props) => {
       onSaved();
       setSaved(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : `submitLiveSelfie failed: ${String(cause)}. Check the active session and private-media owner-folder policy, then retry.`);
+      setError(`submitLiveSelfie failed: ${errorMessage(cause)}. Check the active session and private-media owner-folder policy, then retry.`);
     } finally {
       setSubmitting(false);
     }

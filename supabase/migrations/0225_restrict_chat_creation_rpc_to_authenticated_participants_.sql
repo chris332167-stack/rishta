@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.start_peer_chat(uuid) FROM PUBLIC, anon;

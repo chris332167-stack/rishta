@@ -1,0 +1,1 @@
+CREATE OR REPLACE VIEW public.peer_threads WITH (security_invoker = true) AS SELECT id, member_id AS member_a, target_profile_id AS member_b, created_at FROM public.chat_threads;

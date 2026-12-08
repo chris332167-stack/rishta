@@ -1,0 +1,1 @@
+CREATE OR REPLACE VIEW public.peer_messages WITH (security_invoker = true) AS SELECT id, thread_id, sender_id, body, created_at, is_bot FROM public.chat_messages;

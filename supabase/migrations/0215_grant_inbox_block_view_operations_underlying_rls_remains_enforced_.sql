@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, DELETE ON public.peer_blocks TO authenticated;

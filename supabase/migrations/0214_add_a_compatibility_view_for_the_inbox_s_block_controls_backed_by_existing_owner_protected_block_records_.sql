@@ -1,0 +1,1 @@
+CREATE OR REPLACE VIEW public.peer_blocks WITH (security_invoker = true) AS SELECT id, user_id, blocked_user_id, created_at FROM public.blocked_users;

@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.send_humraaz_voice_reply(uuid,text) TO authenticated;

@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.send_humraaz_voice_reply(uuid,text) FROM PUBLIC, anon;

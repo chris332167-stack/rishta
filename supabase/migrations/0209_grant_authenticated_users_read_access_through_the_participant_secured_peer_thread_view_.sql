@@ -1,0 +1,1 @@
+GRANT SELECT ON public.peer_threads TO authenticated;

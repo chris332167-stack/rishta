@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.list_visible_member_galleries() FROM PUBLIC, anon;

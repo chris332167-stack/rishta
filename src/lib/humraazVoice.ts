@@ -5,27 +5,26 @@ let activeAudio: HTMLAudioElement | null = null;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let playbackId = 0;
 let activeOnPlaying: ((playing: boolean) => void) | undefined;
-
 const preferredLanguages = (text: string) => /[\u0600-\u06ff]/.test(text)
   ? [/^ur(-|$)/i, /^en-(PK|IN)/i, /^en-/i]
   : [/^en-(PK|IN)/i, /^ur(-|$)/i, /^en-GB/i, /^en-US/i, /^en-/i];
-
-const genderVoice = (gender: HumraazGender, text: string) => {
+const hash = (value: string) => Array.from(value).reduce((result, char) => (result * 31 + char.charCodeAt(0)) >>> 0, 7);
+const genderVoice = (gender: HumraazGender, text: string, profileId: string) => {
   const voices = window.speechSynthesis.getVoices();
   const genderPattern = gender === "female"
-    ? /female|woman|zira|susan|neerja|uzma/i
-    : /male|man|david|mark|prabhat|asad/i;
-  const genderMatched = voices.filter((voice) => genderPattern.test(voice.name));
+    ? /female|woman|zira|susan|neerja|uzma|heera|sana/i
+    : /male|man|david|mark|prabhat|asad|ravi|veer/i;
+  const matched = voices.filter((voice) => genderPattern.test(voice.name));
   for (const language of preferredLanguages(text)) {
-    const match = genderMatched.find((voice) => language.test(voice.lang));
-    if (match) return match;
+    const localized = matched.filter((voice) => language.test(voice.lang));
+    if (localized.length) return localized[hash(profileId) % localized.length];
   }
-  if (genderMatched[0]) return genderMatched[0];
+  if (matched.length) return matched[hash(profileId) % matched.length];
   for (const language of preferredLanguages(text)) {
-    const regional = voices.find((voice) => language.test(voice.lang));
-    if (regional) return regional;
+    const localized = voices.filter((voice) => language.test(voice.lang));
+    if (localized.length) return localized[hash(`${profileId}:${gender}`) % localized.length];
   }
-  return voices[0];
+  return voices.length ? voices[hash(profileId) % voices.length] : undefined;
 };
 
 export const generateHumraazAudio = async (text: string): Promise<Blob> => {
@@ -65,14 +64,13 @@ export const stopHumraazVoice = () => {
   callback?.(false);
 };
 
-export const speakHumraaz = async (text: string, gender: HumraazGender, onPlaying?: (playing: boolean) => void) => {
+export const speakHumraaz = async (text: string, gender: HumraazGender, onPlaying?: (playing: boolean) => void, profileId = `humraaz-${gender}`) => {
   stopHumraazVoice();
   const clean = text.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 1200);
   if (!clean) return;
   const id = playbackId;
   activeOnPlaying = onPlaying;
   onPlaying?.(true);
-
   const speakWithService = async () => {
     if (id !== playbackId) return;
     try {
@@ -83,38 +81,25 @@ export const speakHumraaz = async (text: string, gender: HumraazGender, onPlayin
       audio.onended = () => { URL.revokeObjectURL(audio.src); finishPlayback(id); };
       audio.onerror = () => { URL.revokeObjectURL(audio.src); finishPlayback(id); };
       await audio.play();
-    } catch {
-      finishPlayback(id);
-    }
+    } catch { finishPlayback(id); }
   };
-
   if ("speechSynthesis" in window) {
     try {
       const utterance = new SpeechSynthesisUtterance(clean);
-      const voice = genderVoice(gender, clean);
-      if (voice) {
-        utterance.voice = voice;
-        utterance.lang = voice.lang;
-      } else {
-        utterance.lang = /[\u0600-\u06ff]/.test(clean) ? "ur-PK" : "en-PK";
-      }
-      utterance.rate = gender === "female" ? 0.97 : 0.92;
-      utterance.pitch = gender === "female" ? 1.08 : 0.96;
+      const voice = genderVoice(gender, clean, profileId);
+      if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
+      else utterance.lang = /[\u0600-\u06ff]/.test(clean) ? "ur-PK" : "en-PK";
+      const variation = (hash(profileId) % 7) * 0.015;
+      utterance.rate = (gender === "female" ? 0.96 : 0.91) + variation;
+      utterance.pitch = (gender === "female" ? 1.09 : 0.92) + (hash(`${profileId}:pitch`) % 9) * 0.025;
       let serviceFallbackStarted = false;
       utterance.onend = () => finishPlayback(id);
-      utterance.onerror = () => {
-        if (id !== playbackId || serviceFallbackStarted) return;
-        serviceFallbackStarted = true;
-        void speakWithService();
-      };
+      utterance.onerror = () => { if (id !== playbackId || serviceFallbackStarted) return; serviceFallbackStarted = true; void speakWithService(); };
       activeUtterance = utterance;
       window.speechSynthesis.speak(utterance);
       return;
-    } catch {
-      await speakWithService();
-      return;
-    }
+    } catch { await speakWithService(); return; }
   }
-
   await speakWithService();
 };
+export const voiceGenderForProfile = (gender: string): HumraazGender => gender.toLowerCase() === "female" ? "female" : "male";
