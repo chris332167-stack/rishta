@@ -17,7 +17,7 @@ import "./components/public-seo-pages.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 
-const Index = lazy(() => import("./pages/Index"));
+const Index = lazy(() => import("./pages/MemberHub"));
 const Admin = lazy(() => import("./pages/Admin"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const PasswordReset = lazy(() => import("./pages/PasswordReset"));
