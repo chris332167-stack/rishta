@@ -43,6 +43,8 @@ export const submitLiveSelfie = async (dataUrl: string) => {
 export const syncMemberProfile = async (member: Member) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw userError ? stepFailure("auth.getUser before profile save", userError) : new Error("auth.getUser failed before profile save: no active session. Sign in and retry.");
+  const { data: currentProfile, error: currentProfileError } = await supabase.from("member_profiles").select("selfie_status").eq("id", user.id).maybeSingle();
+  if (currentProfileError) throw stepFailure("member_profiles selfie status read", currentProfileError);
   let selfiePath: string | null;
   let voiceIntroPath: string | null;
   let galleryPaths: string[];
@@ -62,7 +64,7 @@ export const syncMemberProfile = async (member: Member) => {
     profileError = result.error;
   } catch (cause) { throw stepFailure("member_profiles upsert", cause); }
   if (profileError) throw stepFailure("member_profiles upsert", profileError);
-  return { userId: user.id, selfiePath: selfiePath || undefined };
+  return { userId: user.id, selfiePath: selfiePath || undefined, selfieStatus: (currentProfile?.selfie_status as Member["selfieStatus"]) || member.selfieStatus };
 };
 
 export const loadCurrentMember = async (): Promise<Member> => {

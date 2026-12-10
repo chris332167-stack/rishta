@@ -3,6 +3,7 @@ import { Camera, Check, RefreshCw } from "lucide-react";
 import { store, type Member } from "@/lib/rishtaStore";
 import { submitLiveSelfie } from "@/lib/supabaseSync";
 import { errorMessage } from "@/lib/errorMessage";
+import "@/components/live-selfie-action.css";
 
 type Props = { member: Member; onSaved: () => void };
 const LiveSelfieAction = memo(({ member, onSaved }: Props) => {
@@ -75,16 +76,22 @@ const LiveSelfieAction = memo(({ member, onSaved }: Props) => {
     setError("");
     try {
       const selfiePath = await submitLiveSelfie(frame);
-      const next = { ...member, selfieData: undefined, selfiePath, selfieStatus: "Selfie Pending Verification" as const, adminReason: undefined };
+      const next = { ...member, selfieData: undefined, selfiePath, selfieStatus: "pending" as const, adminReason: undefined };
       store.setAuthenticatedMember(next);
-      onSaved();
+      setFrame("");
+      stop();
       setSaved(true);
+      onSaved();
     } catch (cause) {
       setError(`submitLiveSelfie failed: ${errorMessage(cause)}. Check the active session and private-media owner-folder policy, then retry.`);
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (saved || (member.selfieStatus === "pending" && member.selfiePath)) {
+    return <section className="selfie-action-card selfie-action-compact" role="status"><p className="selfie-action-saved"><Check size={15}/> Selfie submitted — pending admin review</p></section>;
+  }
 
   return <section className="selfie-action-card" role="region" aria-labelledby="selfie-action-title">
     <div><b id="selfie-action-title">{needsInitialSelfie ? "Complete live selfie verification" : "Humraaz needs a new live selfie"}</b><p>{needsInitialSelfie ? "Capture a live selfie with your camera so our team can verify your profile. Your selfie remains private during review." : member.adminReason || "Our team couldn’t verify the earlier selfie. Please retake it in clear lighting; your profile stays private while it’s reviewed."}</p></div>

@@ -19,8 +19,8 @@ const ProfilePhotoGallery = ({ member }: Props) => {
   useEffect(() => { setPhotos(member.galleryPhotos || []); setVoiceIntro(member.voiceIntro || ""); }, [member.id, member.galleryPhotos, member.voiceIntro]);
   const save = async (next: string[]) => {
     try {
-      await syncMemberProfile({ ...member, galleryPhotos: next, photo: next[0] || "" });
-      store.updateMember(member.id, { galleryPhotos: next, photo: next[0] || "" });
+      const synced = await syncMemberProfile({ ...member, galleryPhotos: next, photo: next[0] || "" });
+      store.updateMember(member.id, { galleryPhotos: next, photo: next[0] || "", ...(synced.selfieStatus ? { selfieStatus: synced.selfieStatus } : {}) });
       setPhotos(next);
       setRetryPhotos(null);
       setUploadError("");
