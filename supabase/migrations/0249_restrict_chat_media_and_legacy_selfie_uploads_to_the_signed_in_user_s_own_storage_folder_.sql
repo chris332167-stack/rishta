@@ -1,0 +1,1 @@
+CREATE POLICY "Members upload owner scoped chat media" ON storage.objects FOR INSERT TO authenticated WITH CHECK ((bucket_id='chat-media' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text) OR (bucket_id='selfies' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text));

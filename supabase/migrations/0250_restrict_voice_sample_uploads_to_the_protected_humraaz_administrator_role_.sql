@@ -1,0 +1,1 @@
+CREATE POLICY "Admin uploads voice samples" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='voice-samples' AND public.is_current_user_admin());

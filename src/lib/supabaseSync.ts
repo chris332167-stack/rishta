@@ -128,6 +128,12 @@ export const signedMediaUrl = async (path: string) => {
   return data.signedUrl;
 };
 
+export const signedPeerMediaUrl = async (path: string) => {
+  const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(path, 60 * 60);
+  if (error) throw error;
+  return data.signedUrl;
+};
+
 export const uploadPeerAttachment = async (threadId: string, file: File) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw userError || new Error("Please sign in to attach media.");
@@ -138,7 +144,7 @@ export const uploadPeerAttachment = async (threadId: string, file: File) => {
   if (file.size > maxBytes) throw new Error(contentType.startsWith("audio/") ? "Voice notes must be 5 MB or smaller." : "Images must be 10 MB or smaller.");
   const extension = contentType.split("/")[1]?.replace("jpeg", "jpg") || "bin";
   const path = `${user.id}/chat/${threadId}/${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType, upsert: false });
+  const { error } = await supabase.storage.from("chat-media").upload(path, file, { contentType, upsert: false });
   if (error) throw error;
   return path;
 };

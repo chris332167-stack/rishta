@@ -285,7 +285,7 @@ const Index = () => {
     setTypingChat(profileId);
     const reply = `Shukriya for sharing your voice note. Aap araam se apni baat share karein—main ${profile.gender === "Female" ? "sun rahi hoon" : "sun raha hoon"}. What would you like to know about my profile?`;
     try {
-      const audio = await generateHumraazAudio(reply);
+      const audio = await generateHumraazAudio(reply, profile.gender === "Female" ? "female" : "male", String(profile.id));
       const audioId = newDemoAttachmentId();
       await saveDemoAttachment(audioId, audio);
       store.addMessage(profileId, reply, String(profileId), true, { id: audioId, kind: "audio", mimeType: audio.type || "audio/mpeg", name: "Humraaz voice reply.mp3" });

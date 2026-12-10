@@ -1,0 +1,1 @@
+ALTER TABLE public.chat_messages ADD COLUMN IF NOT EXISTS media_type text CHECK (media_type IS NULL OR media_type IN ('image', 'audio'));

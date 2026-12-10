@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.admin_set_voice_sample(uuid,text) FROM PUBLIC, anon;

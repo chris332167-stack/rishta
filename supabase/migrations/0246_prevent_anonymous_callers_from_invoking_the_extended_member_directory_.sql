@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.list_verified_members() FROM PUBLIC, anon;

@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bot, ChevronDown, MessageCircle, Search, Send, UsersRound, Volume2 } from "lucide-react";
-import { speakHumraaz, stopHumraazVoice, voiceGenderForProfile } from "@/lib/humraazVoice";
-import { generateHumraazAudio } from "@/lib/humraazVoice";
+import { playProfileVoice, speakHumraaz, stopHumraazVoice, voiceGenderForProfile, generateHumraazAudio } from "@/lib/humraazVoice";
 import PeerMediaComposer from "@/components/PeerMediaComposer";
-import { signedMediaUrl, uploadPeerAttachment } from "@/lib/supabaseSync";
+import { signedMediaUrl, signedPeerMediaUrl, uploadPeerAttachment } from "@/lib/supabaseSync";
 import { showError } from "@/utils/toast";
 import { errorMessage } from "@/lib/errorMessage";
 import { supabase } from "@/integrations/supabase/client";
 
-type Person = { member_id: string; display_name: string; age: number; city: string; area: string; gender: string; profession: string; education: string; sect: string; marital_status: string; about: string; looking_for: string; photo_blurred: boolean; photo_url?: string };
+type Person = { member_id: string; display_name: string; age: number; city: string; area: string; gender: string; profession: string; education: string; sect: string; marital_status: string; about: string; looking_for: string; photo_blurred: boolean; photo_url?: string; voice_sample_url?: string };
 type Thread = { id: string; member_a: string; member_b: string };
-type Message = { id: string; thread_id: string; sender_id: string | null; body: string; created_at: string; is_bot?: boolean; media_kind?: "image" | "audio"; media_url?: string };
+type Message = { id: string; thread_id: string; sender_id: string | null; body: string; created_at: string; is_bot?: boolean; media_kind?: "image" | "audio"; media_url?: string | null; media_type?: "image" | "audio" | null };
 type Conversation = { thread: Thread; person: Person; messages: Message[] };
 type LocalPerson = { id: number; name: string; photo: string; city: string; profession: string };
 type Props = { targetMemberId?: string; initialMessage?: string; localPeople: LocalPerson[]; onOpenLocalChat: (id: number | "concierge") => void };
@@ -48,14 +47,16 @@ const PeerInbox = ({ targetMemberId, initialMessage = "", localPeople, onOpenLoc
       }));
       const safeThreads = (threads || []) as Thread[];
       const { data: rows, error: messageError } = !threadError && safeThreads.length
-        ? await supabase.from("peer_messages").select("id,thread_id,sender_id,body,created_at,is_bot").in("thread_id", safeThreads.map((thread) => thread.id)).order("created_at")
+        ? await supabase.from("peer_messages").select("id,thread_id,sender_id,body,created_at,is_bot,media_url,media_type").in("thread_id", safeThreads.map((thread) => thread.id)).order("created_at")
         : { data: [], error: null };
       if (messageError) details.push(`Messages: ${errorMessage(messageError)}`);
       const hydrated = await Promise.all(((rows || []) as Message[]).map(async (message) => {
-        const media = attachment(message.body);
-        if (!media) return message;
-        try { return { ...message, media_kind: media.kind, media_url: await signedMediaUrl(media.path) }; }
-        catch (cause) { details.push(`Attachment ${message.id}: ${errorMessage(cause)}`); return { ...message, media_kind: media.kind }; }
+        const legacy = attachment(message.body);
+        const path = message.media_url || legacy?.path;
+        const kind = message.media_type || legacy?.kind;
+        if (!path || (kind !== "image" && kind !== "audio")) return message;
+        try { return { ...message, media_kind: kind, media_url: await signedPeerMediaUrl(path) }; }
+        catch (cause) { details.push(`Attachment ${message.id}: ${errorMessage(cause)}`); return { ...message, media_kind: kind }; }
       }));
       const byId = new Map(safePeople.map((person) => [person.member_id, person]));
       const result = safeThreads.flatMap((thread) => {
@@ -123,7 +124,7 @@ const PeerInbox = ({ targetMemberId, initialMessage = "", localPeople, onOpenLoc
   };
   const replyWithVoice = async (threadId: string, person: Person) => {
     const reply = "Shukriya for sharing your voice note. Aap araam se apni baat share karein. What would you like to know about my profile?";
-    const audio = await generateHumraazAudio(reply);
+    const audio = await generateHumraazAudio(reply, voiceGenderForProfile(person.gender), person.member_id);
     const file = new File([audio], "humraaz-voice-reply.mp3", { type: "audio/mpeg" });
     const path = await uploadPeerAttachment(threadId, file);
     const body = JSON.stringify({ kind: "audio", path });
@@ -138,7 +139,7 @@ const PeerInbox = ({ targetMemberId, initialMessage = "", localPeople, onOpenLoc
     try {
       const path = await uploadPeerAttachment(selected, file);
       const body = JSON.stringify({ kind, path });
-      const { error: sendError } = await supabase.from("peer_messages").insert({ thread_id: selected, sender_id: userId, body });
+      const { error: sendError } = await supabase.from("peer_messages").insert({ thread_id: selected, sender_id: userId, body, media_url: path, media_type: kind });
       if (sendError) throw sendError;
       await refresh();
       if (kind === "audio" && current) await replyWithVoice(selected, current.person);
@@ -148,7 +149,9 @@ const PeerInbox = ({ targetMemberId, initialMessage = "", localPeople, onOpenLoc
   const speak = (text: string, messageId: string) => {
     if (voicePlaying && speakingMessage === messageId) { stopHumraazVoice(); setVoicePlaying(false); setSpeakingMessage(null); return; }
     setSpeakingMessage(messageId);
-    void speakHumraaz(text, voiceGenderForProfile(current?.person.gender || "Female"), (playing) => { setVoicePlaying(playing); if (!playing) setSpeakingMessage(null); }, current?.person.member_id || messageId);
+    const person = current?.person;
+    if (person) void playProfileVoice({ id: person.member_id, gender: person.gender, voice_sample_url: person.voice_sample_url }, text, (playing) => { setVoicePlaying(playing); if (!playing) setSpeakingMessage(null); });
+    else void speakHumraaz(text, "female", (playing) => { setVoicePlaying(playing); if (!playing) setSpeakingMessage(null); }, messageId);
   };
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [current?.messages.length, selected]);
   useEffect(() => {

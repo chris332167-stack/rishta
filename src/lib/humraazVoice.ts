@@ -1,49 +1,41 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export type HumraazGender = "male" | "female";
+type VoiceProfile = { id: string; gender: string; voice_sample_url?: string };
 let activeAudio: HTMLAudioElement | null = null;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
+let activeObjectUrl = "";
 let playbackId = 0;
 let activeOnPlaying: ((playing: boolean) => void) | undefined;
-const preferredLanguages = (text: string) => /[\u0600-\u06ff]/.test(text)
-  ? [/^ur(-|$)/i, /^en-(PK|IN)/i, /^en-/i]
-  : [/^en-(PK|IN)/i, /^ur(-|$)/i, /^en-GB/i, /^en-US/i, /^en-/i];
 const hash = (value: string) => Array.from(value).reduce((result, char) => (result * 31 + char.charCodeAt(0)) >>> 0, 7);
-const genderVoice = (gender: HumraazGender, text: string, profileId: string) => {
-  const voices = window.speechSynthesis.getVoices();
-  const genderPattern = gender === "female"
-    ? /female|woman|zira|susan|neerja|uzma|heera|sana/i
-    : /\b(?:male|man|david|mark|prabhat|asad|ravi|veer)\b/i;
-  const oppositePattern = gender === "female" ? /\b(?:male|man|david|mark|prabhat|asad|ravi|veer)\b/i : /female|woman|zira|susan|neerja|uzma|heera|sana/i;
-  const matched = voices.filter((voice) => genderPattern.test(voice.name));
-  for (const language of preferredLanguages(text)) {
-    const localized = matched.filter((voice) => language.test(voice.lang));
-    if (localized.length) return localized[hash(profileId) % localized.length];
-  }
-  if (matched.length) return matched[hash(profileId) % matched.length];
-  for (const language of preferredLanguages(text)) {
-    const localized = voices.filter((voice) => language.test(voice.lang) && !oppositePattern.test(voice.name));
-    if (localized.length) return localized[hash(`${profileId}:${gender}`) % localized.length];
-  }
-  const compatible = voices.filter((voice) => !oppositePattern.test(voice.name));
-  const fallbackPool = compatible.length ? compatible : voices;
-  return fallbackPool.length ? fallbackPool[hash(profileId) % fallbackPool.length] : undefined;
+const waitForVoices = () => new Promise<SpeechSynthesisVoice[]>((resolve) => {
+  const synth = window.speechSynthesis;
+  const current = synth.getVoices();
+  if (current.length) { resolve(current); return; }
+  const finish = () => { window.clearTimeout(timer); synth.removeEventListener("voiceschanged", finish); resolve(synth.getVoices()); };
+  const timer = window.setTimeout(finish, 1200);
+  synth.addEventListener("voiceschanged", finish, { once: true });
+});
+const browserVoice = (gender: HumraazGender, voices: SpeechSynthesisVoice[]) => {
+  const female = /uzma|neerja|zira|jenny|aria|swara|google uk english female|samantha/i;
+  const male = /asad|prabhat|guy|ryan|david|mark|google uk english male/i;
+  const allowed = voices.filter((voice) => (gender === "female" ? female : male).test(voice.name));
+  return allowed.length ? allowed : undefined;
 };
 
-export const generateHumraazAudio = async (text: string): Promise<Blob> => {
-  const { data, error } = await supabase.functions.invoke("humraaz-tts", { body: { text: text.slice(0, 1200) } });
+export const generateHumraazAudio = async (text: string, gender: HumraazGender = "male", profileId = "humraaz"): Promise<Blob> => {
+  const { data, error } = await supabase.functions.invoke("tts-voice", { body: { text: text.slice(0, 1200), gender, profileId }, responseType: "blob" });
   if (error) throw error;
-  if (typeof data?.audioBase64 !== "string" || !data.audioBase64) throw new Error("Speech service returned no audio.");
-  const binary = atob(data.audioBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  return new Blob([bytes], { type: data.contentType || "audio/mpeg" });
+  if (!(data instanceof Blob) || !data.size) throw new Error("Speech service returned no audio.");
+  return data;
 };
 
 const finishPlayback = (id: number) => {
   if (id !== playbackId) return;
   activeAudio = null;
   activeUtterance = null;
+  if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+  activeObjectUrl = "";
   const callback = activeOnPlaying;
   activeOnPlaying = undefined;
   callback?.(false);
@@ -60,11 +52,47 @@ export const stopHumraazVoice = () => {
     audio.removeAttribute("src");
     audio.load();
   }
+  if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+  activeObjectUrl = "";
   activeUtterance = null;
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   const callback = activeOnPlaying;
   activeOnPlaying = undefined;
   callback?.(false);
+};
+
+const playAudioUrl = async (url: string, id: number, onPlaying?: (playing: boolean) => void) => {
+  const audio = new Audio(url);
+  activeAudio = audio;
+  activeOnPlaying = onPlaying;
+  audio.onended = () => finishPlayback(id);
+  audio.onerror = () => finishPlayback(id);
+  await audio.play();
+};
+
+export const playProfileVoice = async (profile: VoiceProfile, text: string, onPlaying?: (playing: boolean) => void) => {
+  stopHumraazVoice();
+  const id = playbackId;
+  if (profile.voice_sample_url) {
+    try { onPlaying?.(true); await playAudioUrl(profile.voice_sample_url, id, onPlaying); return; }
+    catch { if (id !== playbackId) return; }
+  }
+  await speakHumraaz(text, profile.gender.toLowerCase() === "female" ? "female" : "male", onPlaying, profile.id);
+};
+
+export const playBoundaryClip = async (profile: VoiceProfile, userText: string) => {
+  if (profile.gender.toLowerCase() !== "female") return false;
+  const query = userText.toLowerCase();
+  const clip = /selfie|selfies|photo|photos|picture|pictures|video call|camera/.test(query) ? "boundary_selfie.mp3"
+    : /whatsapp|phone|number|instagram|snapchat|social handle|contact/.test(query) ? "boundary_whatsapp.mp3"
+    : /meetup|meet up|date|meet in person|coffee/.test(query) ? "boundary_meetup.mp3" : "";
+  if (!clip) return false;
+  const { data } = supabase.storage.from("voice-samples").getPublicUrl(clip);
+  try {
+    stopHumraazVoice();
+    await playAudioUrl(data.publicUrl, playbackId);
+    return true;
+  } catch { return false; }
 };
 
 export const speakHumraaz = async (text: string, gender: HumraazGender, onPlaying?: (playing: boolean) => void, profileId = `humraaz-${gender}`) => {
@@ -74,35 +102,30 @@ export const speakHumraaz = async (text: string, gender: HumraazGender, onPlayin
   const id = playbackId;
   activeOnPlaying = onPlaying;
   onPlaying?.(true);
-  const speakWithService = async () => {
+  try {
+    const blob = await generateHumraazAudio(clean, gender, profileId);
     if (id !== playbackId) return;
-    try {
-      const blob = await generateHumraazAudio(clean);
-      if (id !== playbackId) return;
-      const audio = new Audio(URL.createObjectURL(blob));
-      activeAudio = audio;
-      audio.onended = () => { URL.revokeObjectURL(audio.src); finishPlayback(id); };
-      audio.onerror = () => { URL.revokeObjectURL(audio.src); finishPlayback(id); };
-      await audio.play();
-    } catch { finishPlayback(id); }
-  };
-  if ("speechSynthesis" in window) {
-    try {
-      const utterance = new SpeechSynthesisUtterance(clean);
-      const voice = genderVoice(gender, clean, profileId);
-      if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
-      else utterance.lang = /[\u0600-\u06ff]/.test(clean) ? "ur-PK" : "en-PK";
-      const variation = (hash(profileId) % 7) * 0.015;
-      utterance.rate = (gender === "female" ? 0.96 : 0.91) + variation;
-      utterance.pitch = (gender === "female" ? 1.09 : 0.92) + (hash(`${profileId}:pitch`) % 9) * 0.025;
-      let serviceFallbackStarted = false;
-      utterance.onend = () => finishPlayback(id);
-      utterance.onerror = () => { if (id !== playbackId || serviceFallbackStarted) return; serviceFallbackStarted = true; void speakWithService(); };
-      activeUtterance = utterance;
-      window.speechSynthesis.speak(utterance);
-      return;
-    } catch { await speakWithService(); return; }
+    activeObjectUrl = URL.createObjectURL(blob);
+    await playAudioUrl(activeObjectUrl, id, onPlaying);
+    return;
+  } catch {
+    if (id !== playbackId || !("speechSynthesis" in window)) { finishPlayback(id); return; }
   }
-  await speakWithService();
+  const voices = await waitForVoices();
+  if (id !== playbackId) return;
+  const available = browserVoice(gender, voices);
+  if (!available?.length) { finishPlayback(id); return; }
+  const utterance = new SpeechSynthesisUtterance(clean);
+  const voice = available[hash(profileId) % available.length];
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  const signature = hash(profileId);
+  utterance.rate = 0.94 + (signature % 12) / 100;
+  utterance.pitch = 0.98 + (signature % 10) / 100;
+  utterance.onend = () => finishPlayback(id);
+  utterance.onerror = () => finishPlayback(id);
+  activeUtterance = utterance;
+  window.speechSynthesis.speak(utterance);
 };
 export const voiceGenderForProfile = (gender: string): HumraazGender => gender.toLowerCase() === "female" ? "female" : "male";
+export type { VoiceProfile };
