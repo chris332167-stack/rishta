@@ -1,0 +1,1 @@
+REVOKE ALL ON public.profile_compliments FROM PUBLIC, anon, authenticated

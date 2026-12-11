@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.get_compliment_usage() TO authenticated

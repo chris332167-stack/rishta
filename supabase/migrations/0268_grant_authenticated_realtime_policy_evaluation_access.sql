@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.can_access_peer_chat_realtime(text) TO authenticated

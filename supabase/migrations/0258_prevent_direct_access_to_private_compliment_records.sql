@@ -1,0 +1,1 @@
+ALTER TABLE public.profile_compliments ENABLE ROW LEVEL SECURITY

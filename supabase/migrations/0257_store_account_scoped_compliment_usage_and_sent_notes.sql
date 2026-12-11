@@ -1,0 +1,1 @@
+CREATE TABLE public.profile_compliments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), sender_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, target_key text NOT NULL, body text NOT NULL CHECK(length(body) BETWEEN 1 AND 280), created_at timestamptz NOT NULL DEFAULT now())

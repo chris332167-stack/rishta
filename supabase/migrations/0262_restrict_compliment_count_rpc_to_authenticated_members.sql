@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.get_compliment_usage() FROM PUBLIC, anon

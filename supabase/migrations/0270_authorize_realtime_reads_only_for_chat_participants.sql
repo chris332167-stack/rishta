@@ -1,0 +1,1 @@
+CREATE POLICY "peer_chat_participant_realtime_read" ON realtime.messages FOR SELECT TO authenticated USING (extension IN ('broadcast','presence') AND realtime.topic() LIKE 'peer-chat:%' AND public.can_access_peer_chat_realtime(split_part(realtime.topic(),':',2)))

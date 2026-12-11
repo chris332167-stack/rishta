@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.send_profile_compliment(uuid,text) FROM PUBLIC, anon

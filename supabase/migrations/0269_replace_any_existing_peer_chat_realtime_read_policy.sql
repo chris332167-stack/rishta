@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "peer_chat_participant_realtime_read" ON realtime.messages

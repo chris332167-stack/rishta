@@ -1,0 +1,1 @@
+alter table public.member_profiles add column if not exists photos text[] generated always as (gallery_paths) stored

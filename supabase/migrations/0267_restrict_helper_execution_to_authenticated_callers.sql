@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.can_access_peer_chat_realtime(text) FROM PUBLIC, anon
