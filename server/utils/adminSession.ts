@@ -2,7 +2,6 @@ import { useRuntimeConfig } from "nitro/runtime-config";
 import { getCookie, getRequestURL, setCookie } from "nitro/h3";
 
 export const ADMIN_EMAIL = "contact@humraazapp.com";
-export const ADMIN_PASSWORD = "Dell0335.";
 const generatedSecret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 const cookieName = "humraaz_admin";
 const encoder = new TextEncoder();
@@ -13,7 +12,7 @@ const signature = async (payload: string, secret: string) => {
 };
 export const getAdminSettings = () => {
   const config = useRuntimeConfig();
-  return { email: ADMIN_EMAIL, password: ADMIN_PASSWORD, sessionSecret: String(config.adminSessionSecret || generatedSecret) };
+  return { sessionSecret: String(config.adminSessionSecret || generatedSecret) };
 };
 export const setAdminSession = async (event: Parameters<typeof setCookie>[0]) => {
   const { sessionSecret } = getAdminSettings();
