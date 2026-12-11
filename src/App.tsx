@@ -19,6 +19,7 @@ import NotFound from "./pages/NotFound";
 
 const Index = lazy(() => import("./pages/MemberHub"));
 const Admin = lazy(() => import("./pages/Admin"));
+const AdminRecovery = lazy(() => import("./pages/AdminRecovery"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const PasswordReset = lazy(() => import("./pages/PasswordReset"));
 const Download = lazy(() => import("./pages/Download"));
@@ -39,6 +40,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/forgot-password" element={<AdminRecovery />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/reset-password" element={<PasswordReset />} />
             <Route path="/download" element={<Download />} />
