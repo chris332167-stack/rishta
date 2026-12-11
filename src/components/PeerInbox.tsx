@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bot, ChevronDown, MessageCircle, Search, Send, UsersRound, Volume2 } from "lucide-react";
-import { playProfileVoice, speakHumraaz, stopHumraazVoice, voiceGenderForProfile, generateHumraazAudio } from "@/lib/humraazVoice";
+import { playProfileVoice, speakHumraaz, stopHumraazVoice } from "@/lib/humraazVoice";
 import PeerMediaComposer from "@/components/PeerMediaComposer";
 import { signedMediaUrl, signedPeerMediaUrl, uploadPeerAttachment } from "@/lib/supabaseSync";
 import { showError } from "@/utils/toast";
@@ -68,7 +68,8 @@ const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
       const result = safeThreads.flatMap((thread) => {
         const otherId = thread.member_a === user.id ? thread.member_b : thread.member_a;
         const person = byId.get(otherId) || { member_id: otherId, display_name: "Humraaz member", age: 0, city: "Pakistan", area: "", gender: "", profession: "", education: "", sect: "", marital_status: "", about: "", looking_for: "", photo_blurred: true };
-        return [{ thread, person, messages: hydrated.filter((message) => message.thread_id === thread.id) }];
+        const messages = hydrated.filter((message) => message.thread_id === thread.id);
+        return messages.length ? [{ thread, person, messages }] : [];
       });
       result.sort((a, b) => Date.parse(b.messages.at(-1)?.created_at || b.thread.created_at) - Date.parse(a.messages.at(-1)?.created_at || a.thread.created_at));
       setDirectory(safePeople);
@@ -126,17 +127,6 @@ const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
     } catch (cause) { const message = `Message send failed: ${errorMessage(cause)}`; setError(message); showError(message); }
     finally { setBusy(false); }
   };
-  const replyWithVoice = async (threadId: string, person: Person) => {
-    const reply = "Shukriya for sharing your voice note. Aap araam se apni baat share karein. What would you like to know about my profile?";
-    const audio = await generateHumraazAudio(reply, voiceGenderForProfile(person.gender), person.member_id);
-    const file = new File([audio], "humraaz-voice-reply.mp3", { type: "audio/mpeg" });
-    const path = await uploadPeerAttachment(threadId, file);
-    const body = JSON.stringify({ kind: "audio", path });
-    const { error: replyError } = await supabase.rpc("send_humraaz_voice_reply", { target_thread_id: threadId, audio_body: body });
-    if (replyError) throw replyError;
-    void speakHumraaz(reply, voiceGenderForProfile(person.gender), undefined, person.member_id);
-    await refresh();
-  };
   const sendAttachment = async (file: File, kind: "image" | "audio") => {
     if ((!selected && !pendingPerson) || uploadingMedia) return;
     setUploadingMedia(true); setError("");
@@ -148,14 +138,12 @@ const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
         threadId = data as string;
       }
       if (!threadId) return;
-      if (!selected) { const { error: firstMessageError } = await supabase.from("peer_messages").insert({ thread_id: threadId, sender_id: userId, body: kind === "audio" ? "Voice note" : "Image attachment" }); if (firstMessageError) throw firstMessageError; }
       const path = await uploadPeerAttachment(threadId, file);
       const body = JSON.stringify({ kind, path });
       const { error: sendError } = await supabase.from("peer_messages").insert({ thread_id: threadId, sender_id: userId, body, media_url: path, media_type: kind });
       if (sendError) throw sendError;
       setSelected(threadId); setPendingPerson(null); await refresh();
-      if (kind === "audio" && current) await replyWithVoice(threadId, current.person);
-    } catch (cause) { const message = `Attachment/voice reply failed: ${errorMessage(cause)}`; setError(message); showError(message); }
+    } catch (cause) { const message = `Attachment send failed: ${errorMessage(cause)}`; setError(message); showError(message); }
     finally { setUploadingMedia(false); }
   };
   const speak = (text: string, messageId: string) => {

@@ -1,0 +1,1 @@
+GRANT UPDATE (read_at) ON TABLE public.chat_messages TO authenticated;

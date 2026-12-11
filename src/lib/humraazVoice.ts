@@ -77,11 +77,11 @@ export const playProfileVoice = async (profile: VoiceProfile, text: string, onPl
     try { onPlaying?.(true); await playAudioUrl(profile.voice_sample_url, id, onPlaying); return; }
     catch { if (id !== playbackId) return; }
   }
-  await speakHumraaz(text, profile.gender.toLowerCase() === "female" ? "female" : "male", onPlaying, profile.id);
+  await speakHumraaz(text, profile.gender.trim().toLowerCase() === "female" ? "female" : "male", onPlaying, profile.id);
 };
 
 export const playBoundaryClip = async (profile: VoiceProfile, userText: string) => {
-  if (profile.gender.toLowerCase() !== "female") return false;
+  if (profile.gender.trim().toLowerCase() !== "female") return false;
   const query = userText.toLowerCase();
   const clip = /selfie|selfies|photo|photos|picture|pictures|video call|camera/.test(query) ? "boundary_selfie.mp3"
     : /whatsapp|phone|number|instagram|snapchat|social handle|contact/.test(query) ? "boundary_whatsapp.mp3"
@@ -127,5 +127,5 @@ export const speakHumraaz = async (text: string, gender: HumraazGender, onPlayin
   activeUtterance = utterance;
   window.speechSynthesis.speak(utterance);
 };
-export const voiceGenderForProfile = (gender: string): HumraazGender => gender.toLowerCase() === "female" ? "female" : "male";
+export const voiceGenderForProfile = (gender: string): HumraazGender => gender.trim().toLowerCase() === "female" ? "female" : "male";
 export type { VoiceProfile };
