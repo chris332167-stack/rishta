@@ -5,11 +5,10 @@ import { Button } from "@/components/ui/button";
 import SEOHead from "@/components/SEOHead";
 import AuthFlowPanel from "@/components/AuthFlowPanel";
 import ProfilePhotoGallery from "@/components/ProfilePhotoGallery";
-import LocalChatAttachment from "@/components/LocalChatAttachment";
-import LocalChatMediaComposer from "@/components/LocalChatMediaComposer";
 import LiveSelfieAction from "@/components/LiveSelfieAction";
 import HubDiscoveryCard, { type HubProfile } from "@/components/HubDiscoveryCard";
-import { getStoreSnapshot, store, subscribeStore, type ChatAttachment, type Member } from "@/lib/rishtaStore";
+import SampleProfileChat from "@/components/SampleProfileChat";
+import { getStoreSnapshot, store, subscribeStore, type Member } from "@/lib/rishtaStore";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCurrentMember, signedMediaUrl } from "@/lib/supabaseSync";
 import { errorMessage } from "@/lib/errorMessage";
@@ -18,6 +17,7 @@ import { pakistaniProfiles } from "@/data/pakistaniProfiles";
 import "./member-hub.css";
 import "@/components/hub-discovery-upgrades.css";
 import "@/components/hub-activity-pill.css";
+import "@/components/sample-profile-card.css";
 const PeerInbox = lazy(() => import("@/components/PeerInbox"));
 
 type RemotePerson = { member_id: string; display_name: string; age: number; city: string; area: string; gender: string; profession: string; education: string; sect: string; marital_status: string; about: string; looking_for: string; photo_blurred: boolean; height: string; religion: string; caste: string; family_type: string; father_occupation: string; mother_occupation: string; siblings: number; voice_intro_path?: string; voice_sample_url?: string; mother_tongue?: string; marriage_timeline?: string; interests?: string[]; is_verified?: boolean };
@@ -52,7 +52,6 @@ const MemberHub = () => {
   const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>("All");
   const [peerTargetId, setPeerTargetId] = useState<string>();
   const [activeLocalChat, setActiveLocalChat] = useState<number | "concierge" | null>(null);
-  const [localDraft, setLocalDraft] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
   const [complimentCount, setComplimentCount] = useState(0);
@@ -138,7 +137,15 @@ const MemberHub = () => {
   };
   const sendCompliment = async (person: DiscoveryPerson, text: string) => {
     if (!member) { setAuthMode("login"); return false; }
-    if (person.localId) { toast("Compliments can only be sent to registered member profiles."); return false; }
+    if (person.localId) {
+      store.addMessage(person.localId, `Demo compliment (not delivered to a real member): ${text.trim().slice(0, 280)}`);
+      setDismissedIds((previous) => previous.includes(person.id) ? previous : [...previous, person.id]);
+      setPeerTargetId(undefined);
+      setActiveLocalChat(person.localId);
+      setSection("Messages");
+      toast("Compliment added to the local sample chat only; no real member received it.");
+      return true;
+    }
     if (member.plan === "free" && complimentCount >= 10) { toast("You’ve used your 10 monthly compliments. Upgrade your plan to continue."); setSection("My profile"); return false; }
     setBusyId(person.id);
     try {
@@ -167,18 +174,17 @@ const MemberHub = () => {
   };
   const openConversation = (person: DiscoveryPerson) => {
     if (!member) { setAuthMode("login"); return; }
-    if (person.localId) { toast("This profile is a sample. Send messages to a verified member account."); return; }
+    if (person.localId) { setPeerTargetId(undefined); setActiveLocalChat(person.localId); setSection("Messages"); return; }
     setPeerTargetId(person.id);
     setSection("Messages");
   };
   const localPeople: { id: number; name: string; photo: string; city: string; profession: string }[] = [];
   const localMessages = activeLocalChat === null || activeLocalChat === "concierge" ? [] : data.chats[String(activeLocalChat)] || [];
-  const sendLocalMessage = (event: FormEvent) => { event.preventDefault(); const clean = localDraft.trim().slice(0, 2000); if (!clean || typeof activeLocalChat !== "number") return; store.addMessage(activeLocalChat, clean); setLocalDraft(""); };
-  const sendLocalAttachment = async (attachment: ChatAttachment) => { if (typeof activeLocalChat !== "number") return; store.addMessage(activeLocalChat, "", "me", false, attachment); };
   const sendAdvisor = (event: FormEvent) => { event.preventDefault(); const question = botQuestion.trim(); if (!question) return; const answer = advisorAnswer(question); setBotMessages((previous) => [...previous, { from: "you", text: question }, { from: "bot", text: answer }]); setBotQuestion(""); void speakHumraaz(answer, member?.gender === "Female" ? "female" : "male", undefined, member?.id || "humraaz-advisor"); };
-  const selectedChats = typeof activeLocalChat === "number" ? <div className="hub-local-chat"><button className="hub-back" onClick={() => setActiveLocalChat(null)}>← Back to inbox</button><b>{pakistaniProfiles.find((p) => p.id === activeLocalChat)?.name}</b><div className="hub-local-messages">{localMessages.map((message) => <p key={message.id} className={message.from === "me" ? "mine" : "theirs"}>{message.attachment ? <LocalChatAttachment attachment={message.attachment}/> : message.text}</p>)}</div><form onSubmit={sendLocalMessage}><input value={localDraft} onChange={(event) => setLocalDraft(event.target.value)} placeholder="Write a thoughtful message…" maxLength={2000}/><button type="submit" disabled={!localDraft.trim()}>Send</button></form><LocalChatMediaComposer disabled={false} onAttachment={sendLocalAttachment}/></div> : <Suspense fallback={<p>Opening your inbox…</p>}><PeerInbox targetMemberId={peerTargetId} localPeople={localPeople} onOpenLocalChat={(id) => { setPeerTargetId(undefined); setActiveLocalChat(id); }}/></Suspense>;
+  const activeSampleProfile = typeof activeLocalChat === "number" ? pakistaniProfiles.find((profile) => profile.id === activeLocalChat) : undefined;
+  const selectedChats = activeSampleProfile ? <SampleProfileChat profile={activeSampleProfile} messages={localMessages} onBack={() => setActiveLocalChat(null)}/> : <Suspense fallback={<p>Opening your inbox…</p>}><PeerInbox targetMemberId={peerTargetId} localPeople={localPeople} onOpenLocalChat={(id) => { setPeerTargetId(undefined); setActiveLocalChat(id); }}/></Suspense>;
   const selectedDiscovery = filteredPeople[0];
-  const discoverCard = (person: DiscoveryPerson) => <HubDiscoveryCard key={person.id} profile={person} liked={likedIds.includes(person.id)} busy={busyId === person.id} onLike={() => void like(person)} onPass={() => pass(person)} onMessage={() => openConversation(person)} onCompliment={(text) => void sendCompliment(person, text)} compatibility={compatibilityScore(member, person)}/>;
+  const discoverCard = (person: DiscoveryPerson) => <div className={person.localId ? "hub-sample-profile-wrap" : undefined} key={person.id}>{person.localId && <p>Sample profile · messages stay local; AI replies are labeled.</p>}<HubDiscoveryCard profile={person} liked={likedIds.includes(person.id)} busy={busyId === person.id} onLike={() => void like(person)} onPass={() => pass(person)} onMessage={() => openConversation(person)} onCompliment={(text) => void sendCompliment(person, text)} compatibility={compatibilityScore(member, person)}/></div>;
   return <div className="member-hub"><SEOHead/><header className="hub-header"><a className="brand" href="/">Humraaz<span className="brand-period">.</span></a><nav aria-label="Main navigation">{nav.map(({ id, icon: Icon }) => <button type="button" className={section === id ? "active" : ""} key={id} onClick={() => setSection(id)}><Icon size={17}/><span>{id}</span></button>)}</nav><div className="hub-account">{member ? <><span>{member.name}</span><button aria-label="Sign out" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) { toast(`Sign out failed: ${error.message}`); return; } store.logout(); setSection("Discover"); }}><LogOut size={16}/></button></> : <><Button variant="ghost" onClick={() => setAuthMode("login")}>Sign in</Button><Button onClick={() => setAuthMode("onboard")}>Create account</Button></>}</div></header>
     {member && ((member.galleryPhotos?.length || 0) < 3 || member.selfieStatus !== "Verified") && <aside className="hub-status" role="status"><ShieldCheck size={18}/><span>{(member.galleryPhotos?.length || 0) < 3 && `Add ${3 - (member.galleryPhotos?.length || 0)} profile photo${3 - (member.galleryPhotos?.length || 0) === 1 ? "" : "s"} when ready. `}{member.selfieStatus !== "Verified" && "Selfie review is pending or incomplete. "}You can continue using Discover, Likes, Inbox, and Profile.</span><button onClick={() => setSection("My profile")}>Complete profile</button></aside>}
     {notice && <div className="hub-notice" role="alert"><span>{notice}</span><button aria-label="Dismiss message" onClick={() => setNotice("")}>×</button></div>}
