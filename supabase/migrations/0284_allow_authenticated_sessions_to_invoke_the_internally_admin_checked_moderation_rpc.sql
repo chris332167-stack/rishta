@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.admin_review_selfie(uuid, text, text) TO authenticated;

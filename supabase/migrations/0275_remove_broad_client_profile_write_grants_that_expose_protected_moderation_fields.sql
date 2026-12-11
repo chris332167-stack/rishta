@@ -1,0 +1,1 @@
+REVOKE INSERT, UPDATE ON TABLE public.member_profiles FROM PUBLIC, anon, authenticated;

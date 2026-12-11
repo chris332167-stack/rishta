@@ -1,0 +1,1 @@
+DROP FUNCTION public.admin_review_selfie(uuid, text);
