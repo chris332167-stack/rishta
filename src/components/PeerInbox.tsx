@@ -18,6 +18,7 @@ const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
   const [userId, setUserId] = useState("");
   const [directory, setDirectory] = useState<Person[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [inboxLoaded, setInboxLoaded] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [pendingPerson, setPendingPerson] = useState<Person | null>(null);
   const [search, setSearch] = useState("");
@@ -74,25 +75,26 @@ const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
       result.sort((a, b) => Date.parse(b.messages.at(-1)?.created_at || b.thread.created_at) - Date.parse(a.messages.at(-1)?.created_at || a.thread.created_at));
       setDirectory(safePeople);
       setConversations(result);
+      setInboxLoaded(true);
       if (details.length) { const message = `Inbox data warning: ${details.join(" · ")}`; setError(message); showError(message); }
       else setError("");
     } catch (cause) { const message = `Inbox refresh failed: ${errorMessage(cause)}`; setError(message); showError(message); }
   }, []);
   useEffect(() => { void refresh(); const channel = supabase.channel("humraaz-peer-messages").on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => void refresh()).subscribe(); return () => { void supabase.removeChannel(channel); stopHumraazVoice(); }; }, [refresh]);
   useEffect(() => {
-    if (!targetMemberId || autoOpenedTarget.current === targetMemberId) return;
-    autoOpenedTarget.current = targetMemberId;
+    if (!targetMemberId || !inboxLoaded || autoOpenedTarget.current === targetMemberId) return;
     void (async () => {
       setError("");
       const existing = conversations.find((item) => item.person.member_id === targetMemberId);
-      if (existing) { setPendingPerson(null); setSelected(existing.thread.id); return; }
+      if (existing) { autoOpenedTarget.current = targetMemberId; setPendingPerson(null); setSelected(existing.thread.id); return; }
+      autoOpenedTarget.current = targetMemberId;
       const { data, error: directoryError } = await supabase.rpc("list_verified_members");
       if (directoryError) { setError(`Member lookup failed: ${errorMessage(directoryError)}`); return; }
       const person = ((data || []) as Person[]).find((item) => item.member_id === targetMemberId);
       if (!person) { setError("That member is unavailable for a new conversation."); return; }
       setPendingPerson(person); setSelected(null);
     })();
-  }, [targetMemberId, conversations]);
+  }, [targetMemberId, conversations, inboxLoaded]);
   const filtered = useMemo(() => directory.filter((person) => `${person.display_name} ${person.city} ${person.profession} ${person.education} ${person.sect} ${person.marital_status}`.toLowerCase().includes(search.toLowerCase())), [directory, search]);
   const openChat = (person: Person) => {
     const existing = conversations.find((item) => item.person.member_id === person.member_id);

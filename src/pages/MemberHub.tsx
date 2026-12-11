@@ -138,15 +138,17 @@ const MemberHub = () => {
   };
   const sendCompliment = async (person: DiscoveryPerson, text: string) => {
     if (!member) { setAuthMode("login"); return false; }
-    if (person.localId) { toast("Compliments are available for verified member profiles only."); return false; }
+    if (person.localId) { toast("Compliments can only be sent to registered member profiles."); return false; }
     if (member.plan === "free" && complimentCount >= 10) { toast("You’ve used your 10 monthly compliments. Upgrade your plan to continue."); setSection("My profile"); return false; }
     setBusyId(person.id);
     try {
       const { error } = await supabase.rpc("send_profile_compliment", { target_member_id: person.id, compliment_body: text.trim().slice(0, 280) });
       if (error) throw error;
       setComplimentCount((value) => value + 1);
-      toast("Your compliment has been sent.");
+      toast("Your compliment has been sent. Your conversation is ready in Inbox.");
       setDismissedIds((previous) => previous.includes(person.id) ? previous : [...previous, person.id]);
+      setPeerTargetId(person.id);
+      setSection("Messages");
       return true;
     } catch (cause) { toast(`Compliment failed: ${errorMessage(cause)}`); return false; }
     finally { setBusyId(""); }
