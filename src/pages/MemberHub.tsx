@@ -53,6 +53,7 @@ const MemberHub = () => {
   const [peerTargetId, setPeerTargetId] = useState<string>();
   const [activeLocalChat, setActiveLocalChat] = useState<number | "concierge" | null>(null);
   const [notice, setNotice] = useState("");
+  const [discoveryError, setDiscoveryError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [complimentCount, setComplimentCount] = useState(0);
   const [botQuestion, setBotQuestion] = useState("");
@@ -60,8 +61,12 @@ const MemberHub = () => {
   const people = useMemo(() => [...seedPeople, ...remotePeople.filter((remote) => !seedPeople.some((seed) => seed.id === remote.id))], [remotePeople]);
   const strictlyEligible = useMemo(() => {
     if (!member) return [];
-    const desiredGender = member.gender === "Male" ? "female" : "male";
-    return people.filter((p) => p.gender.trim().toLowerCase() === desiredGender && !passedIds.includes(p.id) && !dismissedIds.includes(p.id));
+    const ownGender = String(member.gender || "").trim().toLowerCase();
+    const desiredGender = ownGender === "male" ? "female" : ownGender === "female" ? "male" : "";
+    return people.filter((p) => {
+      const profileGender = String(p.gender || "").trim().toLowerCase();
+      return (!desiredGender || profileGender === desiredGender) && !passedIds.includes(p.id) && !dismissedIds.includes(p.id);
+    });
   }, [member, passedIds, dismissedIds, people]);
   const filteredPeople = useMemo(() => strictlyEligible.filter((p) => {
     if (discoveryFilter === "Same City" && p.city.toLowerCase() !== member?.city.toLowerCase()) return false;
@@ -78,6 +83,8 @@ const MemberHub = () => {
       setReceivedLikeIds([]);
       if (!member) return;
       try {
+        setDiscoveryError("");
+        setDiscoveryError("");
         const [{ data: rows, error }, { data: galleries, error: galleryError }] = await Promise.all([supabase.rpc("list_verified_members"), supabase.rpc("list_visible_member_galleries")]);
         if (error) throw error;
         if (galleryError) setNotice(`Gallery refresh failed: ${errorMessage(galleryError)}`);
@@ -96,7 +103,7 @@ const MemberHub = () => {
           setLikedIds(entries.filter((item) => item.user_id === member.id).map((item) => item.liked_user_id));
           setReceivedLikeIds(entries.filter((item) => item.liked_user_id === member.id).map((item) => item.user_id));
         }
-      } catch (cause) { if (live) setNotice(`Discover refresh failed: ${errorMessage(cause)}`); }
+      } catch (cause) { if (live) { const message = `Discover refresh failed: ${errorMessage(cause)}`; setDiscoveryError(message); setNotice(message); } }
     };
     void load();
     return () => { live = false; };

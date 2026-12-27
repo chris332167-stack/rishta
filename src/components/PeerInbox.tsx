@@ -12,9 +12,9 @@ type Thread = { id: string; member_a: string; member_b: string; created_at: stri
 type Message = { id: string; thread_id: string; sender_id: string | null; body: string; created_at: string; read_at?: string | null; is_bot?: boolean; media_kind?: "image" | "audio"; media_url?: string | null; media_type?: "image" | "audio" | null };
 type Conversation = { thread: Thread; person: Person; messages: Message[] };
 type LocalPerson = { id: number; name: string; photo: string; city: string; profession: string };
-type Props = { targetMemberId?: string; localPeople: LocalPerson[]; onOpenLocalChat: (id: number | "concierge") => void };
+type Props = { targetMemberId?: string; initialMessage?: string; localPeople: LocalPerson[]; onOpenLocalChat: (id: number | "concierge") => void };
 const attachment = (body: string) => { try { const value = JSON.parse(body) as { kind?: string; path?: string }; return (value.kind === "image" || value.kind === "audio") && value.path ? value as { kind: "image" | "audio"; path: string } : null; } catch { return null; } };
-const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
+const PeerInbox = ({ targetMemberId, initialMessage, localPeople, onOpenLocalChat }: Props) => {
   const [userId, setUserId] = useState("");
   const [directory, setDirectory] = useState<Person[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -82,6 +82,9 @@ const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
   }, []);
   useEffect(() => { void refresh(); const channel = supabase.channel("humraaz-peer-messages").on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => void refresh()).subscribe(); return () => { void supabase.removeChannel(channel); stopHumraazVoice(); }; }, [refresh]);
   useEffect(() => {
+    if (initialMessage) setDraft(initialMessage);
+  }, [targetMemberId, initialMessage]);
+  useEffect(() => {
     if (!targetMemberId || !inboxLoaded || autoOpenedTarget.current === targetMemberId) return;
     void (async () => {
       setError("");
@@ -102,7 +105,7 @@ const PeerInbox = ({ targetMemberId, localPeople, onOpenLocalChat }: Props) => {
     else { setSelected(null); setPendingPerson(person); }
   };
   const existingCurrent = conversations.find((item) => item.thread.id === selected);
-  const current: Conversation | undefined = existingCurrent || (pendingPerson ? { thread: { id: "", member_a: userId, member_b: pendingPerson.member_id }, person: pendingPerson, messages: [] } : undefined);
+  const current: Conversation | undefined = existingCurrent || (pendingPerson ? { thread: { id: "", member_a: userId, member_b: pendingPerson.member_id, created_at: new Date().toISOString() }, person: pendingPerson, messages: [] } : undefined);
   const blockMember = async () => {
     if (!current || !selected || busy || !window.confirm(`Block ${current.person.display_name}? They will no longer appear in your directory or chat.`)) return;
     setBusy(true); setError("");

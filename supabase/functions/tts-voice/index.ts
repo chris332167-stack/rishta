@@ -62,7 +62,7 @@ serve(async (req) => {
     const audio = await collect(output.audioStream as ReadableStream<Uint8Array>);
     if (!audio.length) throw new Error("Neural speech provider returned no audio.");
     console.info(`[${functionName}] Audio generated`, { userId: user.id, profileId, gender, voice, bytes: audio.length });
-    return new Response(audio, { status: 200, headers: { ...corsHeaders, "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
+    return new Response(audio, { status: 200, headers: { ...corsHeaders, "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
   } catch (error) {
     console.error(`[${functionName}] Speech generation failed`, error instanceof Error ? error.message : error);
     return new Response("Speech generation unavailable.", { status: 502, headers: corsHeaders });

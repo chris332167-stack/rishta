@@ -24,7 +24,7 @@ const browserVoice = (gender: HumraazGender, voices: SpeechSynthesisVoice[]) => 
 };
 
 export const generateHumraazAudio = async (text: string, gender: HumraazGender = "male", profileId = "humraaz"): Promise<Blob> => {
-  const { data, error } = await supabase.functions.invoke("tts-voice", { body: { text: text.slice(0, 1200), gender, profileId }, responseType: "blob" });
+  const { data, error } = await supabase.functions.invoke("tts-voice", { body: { text: text.slice(0, 1200), gender, profileId } });
   if (error) throw error;
   if (!(data instanceof Blob) || !data.size) throw new Error("Speech service returned no audio.");
   return data;
