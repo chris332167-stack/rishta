@@ -1,17 +1,11 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KKJJTM9H"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      (function (w, d, s, l, i) {
-        w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-        var firstScript = d.getElementsByTagName(s)[0];
-        var script = d.createElement(s);
-        var layerParam = l !== "dataLayer" ? "&l=" + l : "";
-        script.async = true;
-        script.src = "https://www.googletagmanager.com/gtm.js?id=" + i + layerParam;
-        firstScript.parentNode.insertBefore(script, firstScript);
-      })(window, document, "script", "dataLayer", "GTM-KKJJTM9H");
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -27,7 +21,7 @@
     <title>Humraaz — Serious Rishta &amp; Matchmaking App</title>
   </head>
   <body>
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KKJJTM9H" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KKJJTM9H" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
