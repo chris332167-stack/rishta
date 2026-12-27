@@ -27,6 +27,14 @@ declare global {
 const RouteTracking = () => {
   const location = useLocation();
   useEffect(() => {
+    const privatePath = /^\/(admin(?:\/|$)|auth\/callback$|reset-password$|discover(?:\/|$)|chat(?:\/|$)|inbox(?:\/|$)|profile(?:\/|$))/.test(location.pathname);
+    let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement("meta");
+      robots.name = "robots";
+      document.head.appendChild(robots);
+    }
+    robots.content = privatePath ? "noindex, nofollow" : "index, follow";
     window.dataLayer = window.dataLayer || [];
     const pagePath = `${location.pathname}${location.search}${location.hash}`;
     window.dataLayer.push({
@@ -48,6 +56,7 @@ const Download = lazy(() => import("./pages/Download"));
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const Safety = lazy(() => import("./pages/Safety"));
 const FAQ = lazy(() => import("./pages/FAQ"));
+const CityMatchmaking = lazy(() => import("./pages/CityMatchmaking"));
 
 const queryClient = new QueryClient();
 const pageLoading = <main className="admin-login"><div className="admin-login-card"><span className="brand-mark">h</span><p>Opening Humraaz…</p></div></main>;
@@ -70,6 +79,7 @@ const App = () => (
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/safety" element={<Safety />} />
             <Route path="/faq" element={<FAQ />} />
+            <Route path="/matchmaking/:city" element={<CityMatchmaking />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

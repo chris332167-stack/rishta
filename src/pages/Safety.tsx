@@ -2,7 +2,7 @@ import SEOHead from "@/components/SEOHead";
 import PublicInfoLayout from "@/components/PublicInfoLayout";
 
 const Safety = () => <PublicInfoLayout>
-  <SEOHead title="Safety & Privacy at Humraaz" description="Read how Humraaz handles live selfie verification, profile photo privacy, moderation, and member reporting for serious matchmaking." path="/safety" structuredData="none"/>
+  <SEOHead title="Safety & Privacy at Humraaz" description="Read how Humraaz handles live selfie verification, profile photo privacy, moderation, and member reporting for serious matchmaking." path="/safety"/>
   <article className="public-info-article">
     <span className="public-info-eyebrow">YOUR COMFORT MATTERS</span>
     <h1>Safety and privacy at Humraaz</h1>

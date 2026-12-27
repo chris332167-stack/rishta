@@ -2,7 +2,7 @@ import SEOHead from "@/components/SEOHead";
 import PublicInfoLayout from "@/components/PublicInfoLayout";
 
 const HowItWorks = () => <PublicInfoLayout>
-  <SEOHead title="How Humraaz Works | Serious Rishta Matchmaking" description="Learn how to create a Humraaz profile, complete live selfie verification during onboarding, manage privacy, and explore serious rishta introductions." path="/how-it-works" structuredData="none"/>
+  <SEOHead title="How Humraaz Works | Serious Rishta Matchmaking" description="Learn how to create a Humraaz profile, complete live selfie verification during onboarding, manage privacy, and explore serious rishta introductions." path="/how-it-works"/>
   <article className="public-info-article">
     <span className="public-info-eyebrow">A CONSIDERED WAY TO MEET</span>
     <h1>How Humraaz works</h1>

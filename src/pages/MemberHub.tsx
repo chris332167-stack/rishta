@@ -41,6 +41,15 @@ const advisorAnswer = (question: string) => {
 const MemberHub = () => {
   const data = useSyncExternalStore(subscribeStore, getStoreSnapshot, getStoreSnapshot);
   const member = data.members.find((candidate) => candidate.id === data.currentMemberId) || null;
+  useEffect(() => {
+    const robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (robots) robots.content = member ? "noindex, nofollow" : "index, follow";
+  }, [member?.id]);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("signup") !== "1") return;
+    setAuthMode("onboard");
+    window.history.replaceState({}, "", window.location.pathname);
+  }, []);
   const [section, setSection] = useState<Section>("Discover");
   const [authMode, setAuthMode] = useState<"onboard" | "login" | "">("");
   const [remotePeople, setRemotePeople] = useState<DiscoveryPerson[]>([]);

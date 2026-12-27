@@ -5,20 +5,21 @@ type SEOHeadProps = {
   description?: string;
   path?: string;
   structuredData?: "software" | "faq" | "none";
+  noIndex?: boolean;
+  faqItems?: Array<{ question: string; answer: string }>;
 };
 
 const defaultTitle = "Humraaz — Serious Rishta & Matchmaking App";
 const defaultDescription = "Find serious rishta introductions with Humraaz, a Pakistani matchmaking app designed around profile verification, privacy, and family-conscious connections.";
-const siteUrl = "https://www.humraazapp.com";
+const siteUrl = "https://humraazapp.com";
 const softwareApplication = {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
+  "@type": "WebApplication",
   name: "Humraaz",
   applicationCategory: "LifestyleApplication",
   operatingSystem: "Android, Web",
   description: defaultDescription,
   url: siteUrl,
-  downloadUrl: "https://github.com/chris332167-stack/humraaz-flutter/releases/latest/download/humraaz.apk",
   offers: { "@type": "Offer", price: "0", priceCurrency: "PKR" },
 };
 const organization = {
@@ -29,23 +30,23 @@ const organization = {
   email: "contact@humraazapp.com",
   description: defaultDescription,
 };
-const faqStructuredData = {
+const defaultFaqItems = [
+  { question: "What is Humraaz for?", answer: "Humraaz is for people seeking serious rishta introductions and family-conscious matchmaking." },
+  { question: "How does profile verification work?", answer: "During onboarding, members capture a live selfie for private review. It is separate from profile gallery photos." },
+  { question: "Who can see my photos?", answer: "Gallery visibility and photo-blurring preferences can be managed in profile and privacy settings. Your live verification selfie is for private review, not your public gallery." },
+  { question: "Can my family be involved?", answer: "Yes. You can select a family-managed profile during onboarding, and you can decide when to involve family in conversations." },
+  { question: "Is Humraaz free?", answer: "Humraaz includes a free plan. Optional paid membership plans provide additional features; current options and prices are shown in the app." },
+  { question: "Can I use Humraaz without installing the Android app?", answer: "Yes. Open the web app to sign in or create a profile in your browser." },
+];
+const faqSchema = (items: Array<{ question: string; answer: string }>) => ({
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: [
-    { question: "What is Humraaz for?", answer: "Humraaz is for people seeking serious rishta introductions and family-conscious matchmaking." },
-    { question: "How does profile verification work?", answer: "During onboarding, members capture a live selfie for private review. It is separate from profile gallery photos." },
-    { question: "Who can see my photos?", answer: "Gallery visibility and photo-blurring preferences can be managed in profile and privacy settings. Your live verification selfie is for private review, not your public gallery." },
-    { question: "Can my family be involved?", answer: "Yes. You can select a family-managed profile during onboarding, and you can decide when to involve family in conversations." },
-    { question: "Is Humraaz free?", answer: "Humraaz includes a free plan. Optional paid membership plans provide additional features; current options and prices are shown in the app." },
-    { question: "How do I download humraazapp.apk?", answer: "Visit the Android download page and use the official latest APK link. Follow the on-device prompts and allow installs only for the browser you used, then turn that permission off after installation." },
-    { question: "Can I use Humraaz without installing the Android app?", answer: "Yes. Open the web app to sign in or create a profile in your browser." },
-  ].map(({ question, answer }) => ({
+  mainEntity: items.map(({ question, answer }) => ({
     "@type": "Question",
     name: question,
     acceptedAnswer: { "@type": "Answer", text: answer },
   })),
-};
+});
 
 const setMeta = (name: string, content: string, property = false) => {
   const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
@@ -59,16 +60,18 @@ const setMeta = (name: string, content: string, property = false) => {
   meta.content = content;
 };
 
-const SEOHead = ({ title = defaultTitle, description = defaultDescription, path = "/", structuredData = "software" }: SEOHeadProps) => {
+const SEOHead = ({ title = defaultTitle, description = defaultDescription, path = "/", structuredData = "software", noIndex = false, faqItems }: SEOHeadProps) => {
   useEffect(() => {
     const canonicalUrl = `${siteUrl}${path}`;
     document.title = title;
     setMeta("description", description);
+    setMeta("robots", noIndex ? "noindex, nofollow" : "index, follow");
     setMeta("og:title", title, true);
     setMeta("og:description", description, true);
     setMeta("og:type", "website", true);
     setMeta("og:url", canonicalUrl, true);
     setMeta("og:site_name", "Humraaz", true);
+    setMeta("og:image", `${siteUrl}/humraaz-symbol.svg`, true);
     setMeta("twitter:card", "summary_large_image");
     setMeta("twitter:title", title);
     setMeta("twitter:description", description);
@@ -82,11 +85,11 @@ const SEOHead = ({ title = defaultTitle, description = defaultDescription, path 
     canonical.href = canonicalUrl;
 
     document.head.querySelectorAll("script[data-humraaz-schema]").forEach((node) => node.remove());
-    const schemas = structuredData === "software"
-      ? [softwareApplication, organization]
+    const schemas = noIndex || structuredData === "none"
+      ? []
       : structuredData === "faq"
-        ? [faqStructuredData]
-        : [];
+        ? [organization, softwareApplication, faqSchema(faqItems || defaultFaqItems)]
+        : [organization, softwareApplication];
     if (schemas.length) {
       const script = document.createElement("script");
       script.type = "application/ld+json";
@@ -94,7 +97,7 @@ const SEOHead = ({ title = defaultTitle, description = defaultDescription, path 
       script.textContent = JSON.stringify(schemas);
       document.head.appendChild(script);
     }
-  }, [title, description, path, structuredData]);
+  }, [title, description, path, structuredData, noIndex, faqItems]);
 
   return null;
 };

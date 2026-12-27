@@ -1,4 +1,11 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Sitemap: https://www.humraazapp.com/sitemap.xml
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /discover
+Disallow: /chat
+Disallow: /inbox
+Disallow: /profile
+
+Sitemap: https://humraazapp.com/sitemap.xml
