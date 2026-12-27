@@ -14,8 +14,30 @@ import "./components/local-demo-media.css";
 import "./components/audit-responsive.css";
 import "./components/public-landing.css";
 import "./components/public-seo-pages.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import NotFound from "./pages/NotFound";
+
+declare global {
+  interface Window {
+    dataLayer: Array<Record<string, unknown>>;
+  }
+}
+
+const RouteTracking = () => {
+  const location = useLocation();
+  useEffect(() => {
+    window.dataLayer = window.dataLayer || [];
+    const pagePath = `${location.pathname}${location.search}${location.hash}`;
+    window.dataLayer.push({
+      event: "spa_page_view",
+      page_path: pagePath,
+      page_location: window.location.origin + pagePath,
+      page_title: document.title,
+    });
+  }, [location.pathname, location.search, location.hash]);
+  return null;
+};
 
 const Index = lazy(() => import("./pages/MemberHub"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -36,6 +58,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <RouteTracking />
         <Suspense fallback={pageLoading}>
           <Routes>
             <Route path="/" element={<Index />} />
